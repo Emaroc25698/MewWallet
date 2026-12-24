@@ -1,6 +1,6 @@
 # MewWallet ♡
 
-กระเป๋าเงินคู่ใจของมิว — แอป Android (Kotlin + Jetpack Compose) สำหรับจดรายรับ–รายจ่าย ข้อมูลทั้งหมดอยู่ในมือถือ ไม่ขอสิทธิ์อินเทอร์เน็ต
+กระเป๋าเงินคู่ใจของมิว — แอป Android (Kotlin + Jetpack Compose) สำหรับจดรายรับ–รายจ่าย ข้อมูลทั้งหมดอยู่ในมือถือ อินเทอร์เน็ตใช้แค่เช็กและโหลดเวอร์ชันใหม่
 
 ![Mew Cat](docs/mascots.png)
 
@@ -72,3 +72,11 @@ keyPassword=...
 สิทธิ์ที่ขอ: กล้อง (ตอนถ่ายสลิป), การแจ้งเตือน, อ่านการแจ้งเตือน (เปิดเอง)
 
 ไลบรารีหลัก: AndroidX, SQLCipher, Tesseract4Android, ZXing, PdfBox-Android ฟอนต์ Noto Sans Thai (SIL OFL 1.1 ใน `licenses/`) โมเดล OCR จาก tesseract-ocr/tessdata_fast (Apache 2.0) ภาพมาสคอตและโลโก้วาดใหม่จาก `tools/make_art.py`
+
+## ปล่อยอัปเดต
+
+แอปอ่าน `latest.json` จาก repository แบบ Public ชื่อ `MewWallet-app` (มีแค่ไฟล์ APK กับ `latest.json`)
+
+1. เพิ่ม `versionCode` และ `versionName` ใน `app/build.gradle.kts` ถ้าแก้ตารางฐานข้อมูลต้องมี Migration
+2. build Release แล้วเซ็นด้วยกุญแจดอกเดิม (`mewwallet-debug.p12`) เท่านั้น
+3. วาง APK และ `latest.json` (`versionCode`, `versionName`, `apk`, `sha256`, `size`, `notes`) ใน `MewWallet-app`

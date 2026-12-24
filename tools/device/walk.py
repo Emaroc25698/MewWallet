@@ -34,8 +34,9 @@ def version(): return re.findall(r'versionCode=(\d+)', adb('shell', 'dumpsys', '
 print('INSTALLED', version())
 start(); see('ข้าม'); shot('onboarding')
 for _ in range(4): tap('ถัดไป')
-shot('setup'); tap('เริ่มใช้งาน'); see('ยอดเงินรวมที่แอปคำนวณ'); shot('home-empty')
+shot('setup'); tap('เริ่มใช้งาน')
 if see('มีเวอร์ชันใหม่', 30): shot('update-offer'); tap('ไว้ก่อน', exact=True)
+see('ยอดเงินรวมที่แอปคำนวณ'); shot('home-empty')
 def add(kind, digits):
     tap(kind, exact=True); see('บันทึก')
     for d in digits: tap(d, exact=True)

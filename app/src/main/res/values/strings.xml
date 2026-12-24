@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name" translatable="false">MewWallet</string>
+    <string name="share_label">อ่านสลิปด้วย MewWallet</string>
+    <string name="listener_label">MewWallet อ่านแจ้งเตือนธนาคาร</string>
+    <string name="channel_budget">งบประมาณ</string>
+    <string name="channel_bill">บิลใกล้ครบกำหนด</string>
+    <string name="channel_review">รายการรอตรวจ</string>
+</resources>

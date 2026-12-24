@@ -1,0 +1,4 @@
+<resources>
+    <color name="splash_background">#211A20</color>
+    <style name="Theme.MewWallet" parent="Theme.AppCompat.NoActionBar" />
+</resources>

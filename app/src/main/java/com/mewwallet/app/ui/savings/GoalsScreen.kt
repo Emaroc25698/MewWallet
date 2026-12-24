@@ -41,7 +41,7 @@ fun GoalsScreen(vm: MainViewModel, back: () -> Unit) {
     val w by vm.wallet.collectAsState(); val today = LocalDate.now(BANGKOK)
     var edit by remember { mutableStateOf<SavingsGoalEntity?>(null) }; var add by remember { mutableStateOf<GoalState?>(null) }; var party by remember { mutableStateOf(false) }; var drops by remember { mutableIntStateOf(0) }
     Page("Mew's Dream", back) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { CoinDrop(drops, 150.dp) }
+        if (w.goals.isNotEmpty()) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { CoinDrop(drops, 150.dp) }
         if (w.loaded) {
             val free = Savings.unallocated(w.netWorth.assets, w.goalStates)
             Notice(if (free >= 0) t("เงินที่ยังไม่ได้กันไว้ ${Money.formatBaht(free)} — การออมคือการกันเงินที่มีอยู่ ไม่นับเป็นรายจ่าย", "${Money.formatBaht(free)} not set aside yet. Saving only labels money you already have.") else t("กันเงินไว้มากกว่ายอดที่มีอยู่ ${Money.formatBaht(-free)} ลองปรับดูนะ", "${Money.formatBaht(-free)} more is set aside than you have. Have a look."), "🐷")

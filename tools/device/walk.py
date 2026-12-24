@@ -48,8 +48,11 @@ q = adb('shell', 'content', 'query', '--uri', 'content://media/external/images/m
 m = re.search(r'_id=(\d+), _display_name=slip\.png', q)
 if not m: print('no media row', q); bad.append('media')
 else:
-    start('-a', 'android.intent.action.SEND', '-t', 'image/png', '--eu', 'android.intent.extra.STREAM', f'content://media/external/images/media/{m.group(1)}', '--grant-read-uri-permission')
+    start('-a', 'android.intent.action.SEND', '-d', f'content://media/external/images/media/{m.group(1)}', '-t', 'image/png', '--eu', 'android.intent.extra.STREAM', f'content://media/external/images/media/{m.group(1)}', '--grant-read-uri-permission')
     see('ตรวจสลิป', 90); shot('slip'); print('SLIP:', [t for t, _, _ in nodes() if t])
-adb('shell', 'am', 'force-stop', 'com.mewwallet.app'); start(); see('ยอดเงินรวมที่แอปคำนวณ', 25); shot('after-restart')
+    tap('รายจ่าย', scroll=True); shot('slip-form'); tap('เงินสด', scroll=True); tap('บันทึก', exact=True); see('บันทึกแล้ว 1 รายการ'); shot('slip-saved')
+adb('shell', 'cmd', 'uimode', 'night', 'yes'); adb('shell', 'am', 'force-stop', 'com.mewwallet.app'); start(); see('ยอดเงินรวมที่แอปคำนวณ', 25); shot('after-restart-dark')
+if not find('฿17,499.50'): print('WRONG TOTAL'); bad.append('total')
+tap('รายงาน', exact=True); shot('reports-dark'); tap('ตั้งค่า', exact=True); shot('settings-dark')
 print('AFTER RESTART:', [t for t, _, _ in nodes() if t][:12])
 print('PROBLEMS:', bad); sys.exit(1 if bad else 0)

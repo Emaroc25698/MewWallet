@@ -161,7 +161,7 @@ fun AboutScreen(vm: MainViewModel, back: () -> Unit) {
                 if (p.sweetMessages) {
                     // This letter stays in Thai in both languages: it is a personal note, not interface text.
                     MewCard { Text("ถึงมิว ♡", style = MaterialTheme.typography.titleLarge); Spacer(Modifier.height(10.dp))
-                        listOf("แอปนี้ตั้งใจสร้างให้มิวโดยเฉพาะ", "อยากให้เรื่องเงินของมิวเป็นเรื่องง่ายขึ้น อยากให้มิวเก็บเงินได้ตามความฝัน ซื้อของที่อยากได้ และมีความสุขในทุก ๆ วัน", "ไม่ว่าจะเป็นเงินจำนวนมากหรือน้อย ทุกความตั้งใจของมิวมีความหมายเสมอ", "Made with love, just for Mew.").forEach { Text(it, Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyLarge) } }
+                        listOf("แอปนี้ตั้งใจสร้างให้มิวโดยเฉพาะ", "อยากให้เรื่องเงิน\u200Bของ\u200Bมิวเป็นเรื่องง่ายขึ้น อยากให้มิวเก็บเงินได้ตามความฝัน ซื้อของที่อยากได้ และมีความสุขในทุก ๆ วัน", "ไม่ว่าจะเป็นเงินจำนวนมากหรือน้อย ทุกความตั้งใจ\u200Bของ\u200Bมิวมีความหมายเสมอ", "Made with love, just for Mew.").forEach { Text(it, Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyLarge) } }
                     MewCat(Mood.ENCOURAGING, 140.dp, breathe = true)
                 }
                 Text(t("เวอร์ชัน ", "Version ") + version, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

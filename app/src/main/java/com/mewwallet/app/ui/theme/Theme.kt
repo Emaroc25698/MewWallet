@@ -3,6 +3,7 @@ package com.mewwallet.app.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -82,6 +83,9 @@ fun MewTheme(choice: ThemeChoice, animate: Boolean, sweet: Boolean, content: @Co
         ThemeChoice.MINT -> Color(0xFFBFE3CC); ThemeChoice.LAVENDER -> Color(0xFFD9CBF1); ThemeChoice.CREAM -> Color(0xFFF7DFCB); else -> Color(0xFFF7C6D6)
     }, when (choice) { ThemeChoice.MINT -> Color(0xFFE6F5EB); ThemeChoice.LAVENDER -> Color(0xFFF1EAFB); ThemeChoice.CREAM -> Color(0xFFFFF3E6); else -> Color(0xFFFFE9E2) }, false, animate, sweet)
     CompositionLocalProvider(LocalExtra provides extra) {
-        MaterialTheme(colorScheme = scheme, typography = type, shapes = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(30.dp)), content = content)
+        MaterialTheme(colorScheme = scheme, typography = type, shapes = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(30.dp))) {
+            // Text outside cards would otherwise stay black, also on the dark background.
+            CompositionLocalProvider(LocalContentColor provides scheme.onBackground, content = content)
+        }
     }
 }

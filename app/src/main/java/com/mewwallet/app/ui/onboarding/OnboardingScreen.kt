@@ -39,10 +39,10 @@ import kotlinx.coroutines.launch
 @Composable
 fun OnboardingScreen(vm: MainViewModel, finish: (openAutomation: Boolean) -> Unit) {
     val pages = listOf(
-        Mood.HAPPY to t("เรื่องเงินของมิว ให้ MewWallet ช่วยดูแลนะ ♡", "Let MewWallet help look after your money, Mew ♡"),
+        Mood.HAPPY to t("เรื่องเงิน\u200Bของ\u200Bมิว ให้ MewWallet ช่วยดูแลนะ ♡", "Let MewWallet help look after your money, Mew ♡"),
         Mood.THINKING to t("ไม่ต้องจดเองทุกครั้ง อ่านสลิปและบันทึกเงินเข้า–ออกได้อัตโนมัติ", "No need to write everything down. Slips and bank alerts can be read for you."),
         Mood.SAVING to t("เก็บเงินไปด้วยกัน แล้วทำความฝันให้เป็นจริง", "Save together and make dreams come true"),
-        Mood.ENCOURAGING to t("ข้อมูลการเงินของมิวจะถูกจัดเก็บภายในมือถือ", "Your financial data is kept on this phone"),
+        Mood.ENCOURAGING to t("ข้อมูลการเงิน\u200Bของ\u200Bมิวจะถูกจัดเก็บภายในมือถือ", "Your financial data is kept on this phone"),
     )
     val pager = rememberPagerState { pages.size + 1 }; val scope = rememberCoroutineScope(); val p by vm.prefs.collectAsState()
     var name by rememberSaveable { mutableStateOf("มิว") }; var account by rememberSaveable { mutableStateOf(t("เงินสด", "Cash")) }; var type by rememberSaveable { mutableStateOf(AccountType.CASH) }; var open by rememberSaveable { mutableStateOf("") }; var bank by rememberSaveable { mutableStateOf<Bank?>(null) }; var working by remember { mutableStateOf(false) }

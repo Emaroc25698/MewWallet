@@ -105,7 +105,7 @@ private fun SlipReview(vm: MainViewModel, svm: ScannerViewModel, s: ScanState.Re
                 .forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) { Text(k, Modifier.weight(.35f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(v ?: missing, Modifier.weight(.65f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium, color = if (v == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface) } }
         }
         if (d.date == null) Notice(t("อ่านวันที่ไม่ได้ ตอนนี้ใส่เป็นวันนี้ไว้ก่อน ช่วยตรวจด้วยนะ", "The date was not readable, so today is filled in. Please check it."), "📅")
-        if (s.form.type == null) Notice(t("ยังไม่รู้ว่าบัญชีไหนเป็นของมิว เลือกเองได้เลยว่าเป็นรายรับหรือรายจ่าย (ใส่เลขท้ายในหน้าบัญชี ครั้งหน้าแอปจะรู้เอง)", "I can't tell which account is yours, so please choose. Add the visible digits to your account and I will know next time."), "🤔")
+        if (s.form.type == null) Notice(t("ยังไม่รู้ว่าบัญชีไหนเป็น\u200Bของ\u200Bมิว เลือกเองได้เลยว่าเป็นรายรับหรือรายจ่าย (ใส่เลขท้ายในหน้าบัญชี ครั้งหน้าแอปจะรู้เอง)", "I can't tell which account is yours, so please choose. Add the visible digits to your account and I will know next time."), "🤔")
         if (w.accounts.none { !it.archived }) Notice(t("สร้างบัญชีก่อนบันทึกนะ ที่ ตั้งค่า > บัญชี", "Create an account first in Settings > Accounts"), "👛")
         SuggestCategory(s.form, vm); TypePicker(s.form)
         MoneyField(s.form.amount, t("จำนวนเงิน (บาท)", "Amount (THB)")) { s.form.amount = it }

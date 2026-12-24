@@ -3,7 +3,7 @@ on:
   push:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,6 +22,12 @@ jobs:
       - run: ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with: { name: MewWallet-debug-apk, path: app/build/outputs/apk/debug/app-debug.apk, if-no-files-found: error }
+      - name: Put the test APK on the Releases page
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view test-build >/dev/null 2>&1 || gh release create test-build --prerelease --title "Test build" --notes "Automatic test build. Not for daily use."
+          cp app/build/outputs/apk/debug/app-debug.apk MewWallet-test.apk
+          gh release upload test-build MewWallet-test.apk --clobber
       # After the APK is saved, so a lint finding never hides a working build.
       - run: ./gradlew lintDebug
       - if: always()

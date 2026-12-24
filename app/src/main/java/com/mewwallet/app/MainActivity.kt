@@ -78,23 +78,23 @@ class MainActivity : FragmentActivity() {
         super.onStart()
         lifecycleScope.launch {
             val p = vm.prefs.first { it.loaded }
-            if (!p.lock) { setUnlocked(true); return@launch }
-            if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > p.lockAfterSeconds * 1000L) setUnlocked(false)
+            if (!p.lock) { changeLock(true); return@launch }
+            if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > p.lockAfterSeconds * 1000L) changeLock(false)
             if (!unlocked) askUnlock()
         }
     }
 
     override fun onStop() { leftAt = SystemClock.elapsedRealtime(); super.onStop() }
 
-    private fun setUnlocked(v: Boolean) { unlocked = v; lastNonConfigUnlocked = v }
+    private fun changeLock(v: Boolean) { unlocked = v; lastNonConfigUnlocked = v }
 
     private fun askUnlock() {
         if (asking) return
         if (!AppLock.available(this)) {
             // The phone's own lock was removed, so there is nothing left to check against.
-            setUnlocked(true); vm.say(t("มือถือไม่มีล็อกหน้าจอแล้ว แอปจึงล็อกไม่ได้", "The phone has no screen lock any more, so the app cannot lock")); return
+            changeLock(true); vm.say(t("มือถือไม่มีล็อกหน้าจอแล้ว แอปจึงล็อกไม่ได้", "The phone has no screen lock any more, so the app cannot lock")); return
         }
-        asking = true; AppLock.ask(this, t("ปลดล็อก MewWallet", "Unlock MewWallet")) { ok -> asking = false; if (ok) setUnlocked(true) }
+        asking = true; AppLock.ask(this, t("ปลดล็อก MewWallet", "Unlock MewWallet")) { ok -> asking = false; if (ok) changeLock(true) }
     }
 
     @Composable

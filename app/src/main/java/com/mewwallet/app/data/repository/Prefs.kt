@@ -30,6 +30,7 @@ data class DevicePrefs(
     val reminders: Boolean = true,
     val budgetAlerts: Boolean = true,
     val sweetMessages: Boolean = true,
+    val checkUpdates: Boolean = true,
     val animations: Boolean = true,
     val readNotifications: Boolean = false,
     val autoSave: Boolean = false,
@@ -44,7 +45,7 @@ class PrefsStore(private val context: Context) {
         val onboarded = booleanPreferencesKey("onboarded"); val theme = stringPreferencesKey("theme"); val english = booleanPreferencesKey("english")
         val hide = booleanPreferencesKey("hide"); val lock = booleanPreferencesKey("lock"); val lockAfter = intPreferencesKey("lockAfter")
         val shots = booleanPreferencesKey("shots"); val private = booleanPreferencesKey("private"); val reminders = booleanPreferencesKey("reminders")
-        val budget = booleanPreferencesKey("budgetAlerts"); val sweet = booleanPreferencesKey("sweet"); val anim = booleanPreferencesKey("anim")
+        val budget = booleanPreferencesKey("budgetAlerts"); val sweet = booleanPreferencesKey("sweet"); val anim = booleanPreferencesKey("anim"); val updates = booleanPreferencesKey("updates")
         val read = booleanPreferencesKey("read"); val auto = booleanPreferencesKey("auto"); val ocr = booleanPreferencesKey("ocr")
         val samples = booleanPreferencesKey("samples"); val banks = stringSetPreferencesKey("banks")
     }
@@ -57,7 +58,7 @@ class PrefsStore(private val context: Context) {
             loaded = true, onboarded = p[K.onboarded] ?: false, theme = ThemeChoice.entries.firstOrNull { it.name == p[K.theme] } ?: d.theme,
             english = p[K.english] ?: d.english, hideBalance = p[K.hide] ?: d.hideBalance, lock = p[K.lock] ?: d.lock, lockAfterSeconds = p[K.lockAfter] ?: d.lockAfterSeconds,
             blockScreenshots = p[K.shots] ?: d.blockScreenshots, privateNotifications = p[K.private] ?: d.privateNotifications, reminders = p[K.reminders] ?: d.reminders,
-            budgetAlerts = p[K.budget] ?: d.budgetAlerts, sweetMessages = p[K.sweet] ?: d.sweetMessages, animations = p[K.anim] ?: d.animations,
+            budgetAlerts = p[K.budget] ?: d.budgetAlerts, sweetMessages = p[K.sweet] ?: d.sweetMessages, animations = p[K.anim] ?: d.animations, checkUpdates = p[K.updates] ?: d.checkUpdates,
             readNotifications = p[K.read] ?: d.readNotifications, autoSave = p[K.auto] ?: d.autoSave, ocr = p[K.ocr] ?: d.ocr, keepSamples = p[K.samples] ?: d.keepSamples,
             bankApps = p[K.banks].orEmpty().mapNotNull { s -> Bank.entries.firstOrNull { it.name == s.substringAfter('|') }?.let { s.substringBefore('|') to it } }.toMap(),
         )
@@ -68,7 +69,7 @@ class PrefsStore(private val context: Context) {
             val n = change(read(p))
             p[K.onboarded] = n.onboarded; p[K.theme] = n.theme.name; p[K.english] = n.english; p[K.hide] = n.hideBalance; p[K.lock] = n.lock; p[K.lockAfter] = n.lockAfterSeconds
             p[K.shots] = n.blockScreenshots; p[K.private] = n.privateNotifications; p[K.reminders] = n.reminders; p[K.budget] = n.budgetAlerts; p[K.sweet] = n.sweetMessages
-            p[K.anim] = n.animations; p[K.read] = n.readNotifications; p[K.auto] = n.autoSave; p[K.ocr] = n.ocr; p[K.samples] = n.keepSamples
+            p[K.anim] = n.animations; p[K.updates] = n.checkUpdates; p[K.read] = n.readNotifications; p[K.auto] = n.autoSave; p[K.ocr] = n.ocr; p[K.samples] = n.keepSamples
             p[K.banks] = n.bankApps.map { "${it.key}|${it.value.name}" }.toSet()
         }
     }

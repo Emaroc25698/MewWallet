@@ -13,6 +13,7 @@ import com.mewwallet.app.data.repository.Wallet
 import com.mewwallet.app.data.repository.WalletRepository
 import com.mewwallet.app.graph
 import com.mewwallet.app.service.ocr.ImageLoader
+import com.mewwallet.app.service.update.NewVersion
 import com.mewwallet.app.ui.theme.t
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -80,6 +81,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val cr = getApplication<Application>().contentResolver
         (cr.openOutputStream(target, "wt") ?: throw FileProblem("เขียนไฟล์ไม่ได้", "Cannot write the file.")).use { it.write(bytes) }
     }
+
+    fun checkUpdate() = act { g.updater.check(quiet = false) }
+    /** Runs in the app's scope so that leaving the page does not cut the download. */
+    fun startUpdate(v: NewVersion) { g.scope.launch { g.updater.downloadAndInstall(v) } }
 
     fun wipe(done: () -> Unit) = act { repo.wipe(); g.vault.keepOnly(emptySet()); g.prefs.clear(); done() }
 }

@@ -30,9 +30,12 @@ def shot(name):
 def back(): adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
 def start(*a): adb('shell', 'am', 'start', '-W', '-n', 'com.mewwallet.app/.MainActivity', *a)
 
+def version(): return re.findall(r'versionCode=(\d+)', adb('shell', 'dumpsys', 'package', 'com.mewwallet.app').decode())[:1]
+print('INSTALLED', version())
 start(); see('ข้าม'); shot('onboarding')
 for _ in range(4): tap('ถัดไป')
 shot('setup'); tap('เริ่มใช้งาน'); see('ยอดเงินรวมที่แอปคำนวณ'); shot('home-empty')
+if see('มีเวอร์ชันใหม่', 30): shot('update-offer'); tap('ไว้ก่อน', exact=True)
 def add(kind, digits):
     tap(kind, exact=True); see('บันทึก')
     for d in digits: tap(d, exact=True)
@@ -51,7 +54,17 @@ else:
     start('-a', 'android.intent.action.SEND', '-d', f'content://media/external/images/media/{m.group(1)}', '-t', 'image/png', '--eu', 'android.intent.extra.STREAM', f'content://media/external/images/media/{m.group(1)}', '--grant-read-uri-permission')
     see('ตรวจสลิป', 90); shot('slip'); print('SLIP:', [t for t, _, _ in nodes() if t])
     tap('− รายจ่าย', scroll=True); shot('slip-form'); tap('เงินสด', scroll=True); tap('บันทึก', exact=True); see('บันทึกแล้ว 1 รายการ'); shot('slip-saved')
-adb('shell', 'cmd', 'uimode', 'night', 'yes'); adb('shell', 'am', 'force-stop', 'com.mewwallet.app'); start(); see('ยอดเงินรวมที่แอปคำนวณ', 25); shot('after-restart-dark')
+adb('shell', 'am', 'force-stop', 'com.mewwallet.app'); start(); see('มีเวอร์ชันใหม่', 40); tap('ดูอัปเดต', exact=True); see('อัปเดตเลย'); shot('update-page'); tap('อัปเดตเลย', exact=True)
+if find('ไปเปิดสิทธิ์'): shot('update-permission'); adb('shell', 'appops', 'set', 'com.mewwallet.app', 'REQUEST_INSTALL_PACKAGES', 'allow'); tap('ยกเลิก', exact=True); time.sleep(1); tap('อัปเดตเลย', exact=True)
+end = time.time() + 150
+while time.time() < end and version() != ['99']:
+    for w in ('Update', 'UPDATE', 'Install', 'INSTALL', 'อัปเดต'):
+        ns = [(t, b) for t, _, b in nodes() if t == w]
+        if ns and not find('อัปเดตแอป'): shot('system-question'); b = ns[-1][1]; adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2)); break
+    time.sleep(2)
+print('AFTER UPDATE', version(), [t for t, _, _ in nodes() if t][:14]); shot('update-end')
+if version() != ['99']: bad.append('in-app update')
+adb('shell', 'cmd', 'uimode', 'night', 'yes'); adb('shell', 'am', 'force-stop', 'com.mewwallet.app'); start(); see('ยอดเงินรวมที่แอปคำนวณ', 25); shot('after-update-dark')
 if not find('฿17,499.50'): print('WRONG TOTAL'); bad.append('total')
 tap('รายงาน', exact=True); shot('reports-dark'); tap('ตั้งค่า', exact=True); shot('settings-dark')
 print('AFTER RESTART:', [t for t, _, _ in nodes() if t][:12])

@@ -23,6 +23,16 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - run: ./gradlew assembleDebug assembleDebugAndroidTest
+      - name: Build an old and a new release, and offer the new one for update
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          B="update-test-${{ matrix.api }}"; U="-Pmew.updateUrl=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$B/latest.json -Pmew.abi=x86_64"
+          ./gradlew assembleRelease $U -Pmew.versionCode=99 && cp app/build/outputs/apk/release/app-release.apk new.apk
+          ./gradlew assembleRelease $U && cp app/build/outputs/apk/release/app-release.apk old.apk
+          mkdir feed && cp new.apk feed/ && cd feed
+          printf '{"versionCode":99,"versionName":"9.9.9","apk":"new.apk","sha256":"%s","size":%s,"notes":"ทดสอบอัปเดต"}' "$(sha256sum new.apk | cut -d' ' -f1)" "$(stat -c %s new.apk)" > latest.json
+          git init -q -b "$B" && git add . && git -c user.name=ci -c user.email=ci@example.invalid commit -qm "update test"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "$B"
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

@@ -11,7 +11,7 @@ A gift app for one person (Mew). Correct money first, kind tone second, features
 - Transfers and card payments are not income or expense. Savings contributions never change balances.
 - Never merge or delete because amounts match. Merge needs the same reference or the same evidence; everything else asks Mew.
 - Unreadable means null. Never fill in a guess, and never say a slip is verified by a bank.
-- No INTERNET permission, no logging of financial text, no OTP/PIN handling, no Accessibility Service.
+- The internet is used only by `service/update/Updater.kt` (GET two public files). Never send anything about Mew. No logging of financial text, no OTP/PIN handling, no Accessibility Service.
 - Never use `fallbackToDestructiveMigration`. Schema change = bump `VERSION`, add a `Migration` and a migration test using `app/schemas`.
 - A bank parser may be marked `TESTED` only when unit tests hold real, masked samples from that bank.
 - No fake data in production code. Test data is invented.

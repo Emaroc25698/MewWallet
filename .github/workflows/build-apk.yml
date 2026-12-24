@@ -20,13 +20,14 @@ jobs:
           if [ -n "$KEY" ]; then mkdir -p keystore; echo "$KEY" | base64 -d > keystore/mewwallet-debug.p12; else echo "::warning::No fixed test key, this APK cannot update an older one"; fi
       - run: ./gradlew testDebugUnitTest --stacktrace
       - run: ./gradlew assembleDebug --stacktrace
+      - run: ./gradlew assembleRelease -Pmew.abi=arm64-v8a,armeabi-v7a --stacktrace
       - uses: actions/upload-artifact@v4
         with: { name: MewWallet-debug-apk, path: app/build/outputs/apk/debug/app-debug.apk, if-no-files-found: error }
       - name: Put the test APK on the Releases page
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release view test-build >/dev/null 2>&1 || gh release create test-build --prerelease --title "Test build" --notes "Automatic test build. Not for daily use."
-          cp app/build/outputs/apk/debug/app-debug.apk MewWallet-test.apk
+          cp app/build/outputs/apk/release/app-release.apk MewWallet-test.apk
           gh release upload test-build MewWallet-test.apk --clobber
       # After the APK is saved, so a lint finding never hides a working build.
       - run: ./gradlew lintDebug

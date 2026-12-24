@@ -5,3 +5,6 @@
 # Optional JPEG 2000 decoder that PdfBox only looks for.
 -dontwarn com.gemalto.jp2.**
 -dontwarn org.bouncycastle.**
+# PdfBox finds its handlers by reflection.
+-keep class com.tom_roush.** { *; }
+-dontwarn com.tom_roush.**

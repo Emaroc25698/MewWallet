@@ -19,10 +19,11 @@ android {
         applicationId = "com.mewwallet.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = (findProperty("mew.versionCode") as String?)?.toInt() ?: 2
+        versionName = "1.1.0"
+        buildConfigField("String", "UPDATE_URL", "\"${findProperty("mew.updateUrl") ?: "https://raw.githubusercontent.com/Emaroc25698/MewWallet-app/main/latest.json"}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        ndk { abiFilters += ((findProperty("mew.abi") as String?) ?: "arm64-v8a,armeabi-v7a,x86_64").split(",") }
     }
 
     signingConfigs {
@@ -48,7 +49,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -56,7 +57,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     packaging { resources.excludes += listOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*") }
     lint {
         abortOnError = true

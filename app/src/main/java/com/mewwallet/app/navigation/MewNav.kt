@@ -43,6 +43,7 @@ import com.mewwallet.app.ui.statement.ImportScreen
 import com.mewwallet.app.ui.statement.ImportViewModel
 import com.mewwallet.app.ui.theme.t
 import com.mewwallet.app.ui.transactions.*
+import com.mewwallet.app.ui.update.UpdateScreen
 
 val TABS = listOf("home", "list", "scan", "reports", "settings")
 
@@ -75,6 +76,7 @@ fun MewNav(vm: MainViewModel, scanner: ScannerViewModel, nav: NavHostController,
                 composable("backup") { BackupScreen(vm, back) }
                 composable("export") { ExportScreen(vm, back) }
                 composable("import") { ImportScreen(vm, viewModel<ImportViewModel>(), back) }
+                composable("update") { UpdateScreen(vm, back) }
                 composable("about") { AboutScreen(vm, back) }
             }
         }

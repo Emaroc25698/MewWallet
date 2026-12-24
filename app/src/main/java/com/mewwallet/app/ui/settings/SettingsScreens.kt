@@ -84,7 +84,7 @@ fun SettingsScreen(vm: MainViewModel, activity: FragmentActivity, go: (String) -
             SwitchRow(t("เตือนบิลใกล้ครบกำหนด", "Bill reminders"), checked = p.reminders) { v -> if (v) needPermission(); vm.setPrefs { it.copy(reminders = v) } }; SwitchRow(t("เตือนเมื่อใกล้เต็มงบ", "Budget alerts"), checked = p.budgetAlerts) { v -> if (v) needPermission(); vm.setPrefs { it.copy(budgetAlerts = v) } }
             if (Build.VERSION.SDK_INT >= 33) SecondaryButton(t("อนุญาตให้แอปแจ้งเตือน", "Allow notifications")) { needPermission() }
         }
-        MewCard { LinkRow("🔐", t("สำรองและกู้คืน", "Backup and restore")) { go("backup") }; LinkRow("📤", t("ส่งออกรายงาน", "Export")) { go("export") }; LinkRow("📥", t("นำเข้ารายการเดินบัญชี", "Import statement")) { go("import") }; LinkRow("💌", t("เกี่ยวกับ MewWallet", "About MewWallet")) { go("about") } }
+        MewCard { LinkRow("🔐", t("สำรองและกู้คืน", "Backup and restore")) { go("backup") }; LinkRow("📤", t("ส่งออกรายงาน", "Export")) { go("export") }; LinkRow("📥", t("นำเข้ารายการเดินบัญชี", "Import statement")) { go("import") }; LinkRow("🚀", t("อัปเดตแอป", "Update")) { go("update") }; LinkRow("💌", t("เกี่ยวกับ MewWallet", "About MewWallet")) { go("about") } }
         MewCard { LinkRow("🗑️", t("ลบข้อมูลทั้งหมด", "Delete all data"), danger = true) { wipe = 1 } }
     }
     name?.let { n -> AlertDialog(onDismissRequest = { name = null }, title = { Text(t("ชื่อเล่น", "Nickname")) }, text = { Field(n, t("อยากให้เรียกว่าอะไร", "What should I call you?")) { name = it.take(20) } }, confirmButton = { TextButton(onClick = { name = null; vm.act { vm.repo.putSetting(Wallet.NICKNAME, n.trim()) } }) { Text(t("บันทึก", "Save")) } }, dismissButton = { TextButton(onClick = { name = null }) { Text(t("ยกเลิก", "Cancel")) } }) }
@@ -165,7 +165,7 @@ fun AboutScreen(vm: MainViewModel, back: () -> Unit) {
                     MewCat(Mood.ENCOURAGING, 140.dp, breathe = true)
                 }
                 Text(t("เวอร์ชัน ", "Version ") + version, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(t("ข้อมูลทั้งหมดอยู่ในมือถือเครื่องนี้ แอปไม่ขอสิทธิ์อินเทอร์เน็ต", "All data stays on this phone. The app has no internet permission."), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t("ข้อมูลการเงินอยู่ในมือถือเครื่องนี้เท่านั้น อินเทอร์เน็ตใช้แค่อัปเดตแอป", "Financial data stays on this phone. The internet is only used for app updates."), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

@@ -10,6 +10,7 @@ import com.mewwallet.app.security.CryptoBox
 import com.mewwallet.app.security.DatabaseKey
 import com.mewwallet.app.security.ImageVault
 import com.mewwallet.app.service.ocr.SlipReader
+import com.mewwallet.app.service.update.Updater
 import com.mewwallet.app.service.work.Notifier
 import com.mewwallet.app.service.work.ReminderWorker
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +28,7 @@ class AppGraph(context: Context) {
     val vault = ImageVault(context, box)
     val backup = BackupManager(database)
     val slipReader = SlipReader(context)
+    val updater = Updater(context)
     val notifier = Notifier(context, repository, prefs)
 }
 

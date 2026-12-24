@@ -23,12 +23,15 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.mewwallet.app.domain.usecase.Mood
 import com.mewwallet.app.navigation.MewNav
 import com.mewwallet.app.navigation.openTab
 import com.mewwallet.app.security.AppLock
 import com.mewwallet.app.ui.MainViewModel
+import com.mewwallet.app.service.update.UpdateState
+import com.mewwallet.app.ui.components.Confirm
 import com.mewwallet.app.ui.components.EmptyState
 import com.mewwallet.app.ui.onboarding.OnboardingScreen
 import com.mewwallet.app.ui.scanner.ScannerViewModel
@@ -118,6 +121,12 @@ class MainActivity : FragmentActivity() {
                     val nav = rememberNavController(); val scanner: ScannerViewModel by viewModels()
                     MewNav(vm, scanner, nav, this@MainActivity, start)
                     LaunchedEffect(start) { start = "home" }
+                    val update by vm.g.updater.state.collectAsState(); var later by rememberSaveable { mutableStateOf(false) }
+                    LaunchedEffect(Unit) { if (p.checkUpdates) vm.g.updater.check(quiet = true) }
+                    val here by nav.currentBackStackEntryAsState()
+                    (update as? UpdateState.Available)?.let { u ->
+                        if (!later && here?.destination?.route == "home") Confirm(t("มีเวอร์ชันใหม่ ${u.v.name} ♡", "Version ${u.v.name} is ready ♡"), u.v.notes.ifBlank { t("ข้อมูลเดิมอยู่ครบ ใช้เวลาไม่นาน", "Your data stays. It only takes a moment.") }, t("ดูอัปเดต", "See update"), no = t("ไว้ก่อน", "Later"), onDismiss = { later = true }) { later = true; nav.navigate("update") { launchSingleTop = true } }
+                    }
                     LaunchedEffect(pendingPictures) { if (pendingPictures.isNotEmpty()) { val u = pendingPictures; pendingPictures = emptyList(); scanner.addPictures(u); nav.openTab("scan") } }
                     LaunchedEffect(pendingRoute) { pendingRoute?.let { pendingRoute = null; nav.navigate(it) { launchSingleTop = true } } }
                 }

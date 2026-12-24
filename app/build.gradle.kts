@@ -26,9 +26,11 @@ android {
     }
 
     signingConfigs {
-        // A fixed test key, so a newer debug APK installs over an older one and keeps the data.
-        getByName("debug") {
-            storeFile = rootProject.file("keystore/mewwallet-debug.p12")
+        // A fixed test key lets a newer debug APK install over an older one and keep the data.
+        // It is never committed: CI restores it from a secret. Without it, Android's usual debug key is used.
+        val testKey = rootProject.file("keystore/mewwallet-debug.p12")
+        if (testKey.exists()) getByName("debug") {
+            storeFile = testKey
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"

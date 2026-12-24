@@ -65,7 +65,7 @@ keyPassword=...
 
 - เก็บ keystore และรหัสผ่านสำรองไว้ ถ้าหาย จะอัปเดตทับแอปเดิมไม่ได้
 - Debug กับ Release ใช้กุญแจคนละดอก ติดตั้งทับกันไม่ได้ ให้สำรองข้อมูลในแอปก่อนเปลี่ยน แล้วค่อยกู้คืน
-- `keystore/mewwallet-debug.p12` เป็นกุญแจทดสอบที่ใครเห็นโปรเจกต์ก็ใช้ได้ จึงควรเก็บ repository เป็น Private และใช้ Release เมื่อมอบให้มิวจริง
+- กุญแจทดสอบ `keystore/mewwallet-debug.p12` ไม่อยู่ใน repository GitHub Actions ดึงจาก secret `DEBUG_KEYSTORE_BASE64` ห้าม commit ไฟล์นี้
 
 ## สิทธิ์และไลบรารี
 

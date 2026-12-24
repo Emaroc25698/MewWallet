@@ -9,3 +9,4 @@ keystore.properties
 *.keystore
 captures/
 .kotlin/
+*.p12

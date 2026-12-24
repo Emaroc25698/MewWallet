@@ -4,7 +4,7 @@
 
 ![Mew Cat](docs/mascots.png)
 
-> **สถานะ:** เขียนโค้ดครบแล้ว แต่ **ยังไม่เคย build เป็น APK และยังไม่เคยเปิดบนมือถือจริง** รายละเอียดอยู่ใน [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)
+> **สถานะ:** build ผ่านและทดสอบบนเครื่องจำลอง Android 8 และ 15 แล้ว ยังไม่ได้ทดสอบกับมือถือหรือธนาคารจริง ดู [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)
 
 ## สร้าง APK
 

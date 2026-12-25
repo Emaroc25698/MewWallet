@@ -11,6 +11,7 @@ import com.googlecode.tesseract.android.TessBaseAPI
 import com.mewwallet.app.backup.FileProblem
 import com.mewwallet.app.backup.readLimited
 import com.mewwallet.app.domain.model.BANGKOK
+import com.mewwallet.app.domain.model.Bank
 import com.mewwallet.app.service.parser.SlipData
 import com.mewwallet.app.service.parser.SlipQrParser
 import com.mewwallet.app.service.parser.SlipTextParser
@@ -87,20 +88,25 @@ class SlipReader(private val context: Context) {
                 val again = recognise(bitmap, camera, sparse = true)
                 data = SlipTextParser.fillBlanks(data, SlipTextParser.parse(again.first, qr, today))
             }
+            // With both languages loaded, a large "SCB" can come back as "568". English alone reads headings reliably.
+            if (data.issuer == null) {
+                val top = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, maxOf(1, bitmap.height / 4))
+                val heading = Bank.findIn(recognise(top, camera, sparse = true, language = "eng", width = bitmap.width).first)
+                data = SlipTextParser.fillBlanks(data, SlipData(issuer = heading))
+            }
             SlipScan(bitmap, sha256(bytes), data, true)
         }
     }
 
-    private fun recognise(source: Bitmap, camera: Boolean, sparse: Boolean = false): Pair<String, Int> {
+    private fun recognise(source: Bitmap, camera: Boolean, sparse: Boolean = false, language: String = "tha+eng", width: Int = minOf(source.width, source.height)): Pair<String, Int> {
         // Tesseract works best with letters around 30 px tall; that is roughly a 1400 px wide slip.
-        val short = minOf(source.width, source.height)
-        val b = ImageLoader.transform(source, 0f, (1400f / short).coerceIn(0.5f, 2f))
+        val b = ImageLoader.transform(source, 0f, (1400f / width).coerceIn(0.5f, 2f))
         val argb = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
         val g = GrayImage.fromArgb(b.width, b.height, argb).forOcr(camera)
         val clean = Bitmap.createBitmap(g.toArgb(), g.width, g.height, Bitmap.Config.ARGB_8888)
         val tess = TessBaseAPI()
         try {
-            if (!tess.init(dataPath(), "tha+eng")) throw FileProblem("เปิดระบบอ่านตัวหนังสือไม่สำเร็จ", "The text reader could not start.")
+            if (!tess.init(dataPath(), language)) throw FileProblem("เปิดระบบอ่านตัวหนังสือไม่สำเร็จ", "The text reader could not start.")
             tess.setPageSegMode(if (sparse) TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT else TessBaseAPI.PageSegMode.PSM_SINGLE_COLUMN)
             tess.setImage(clean)
             return tess.utF8Text.orEmpty() to tess.meanConfidence()

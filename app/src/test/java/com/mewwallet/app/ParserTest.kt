@@ -135,6 +135,32 @@ class ParserTest {
         assertEquals("2026030509071234567", d.referenceId); assertEquals("MR. TEST ONE", d.senderName); assertEquals("MS. SAMPLE TWO", d.receiverName); assertEquals(0L, d.feeSatang)
     }
 
+    @Test fun headingBankIsTheSenderAndNotTheReceiver() {
+        val d = SlipTextParser.parse("Krungthai กรุงไทย\nโอนเงินสำเร็จ\n24 ธ,ค, 69 - 18:45\nนาย ทดสอบ หนึ่ง\nกรุงไทย\nXXX-X-XX123-4\nน.ส. ตัวอย่าง สอง\nกสิกรไทย\nXXX-X-XX567-8\nจำนวนเงิน 50.00 บาท", null, today)
+        assertEquals(Bank.KTB, d.issuer); assertEquals(Bank.KTB, d.fromBank); assertEquals(Bank.KBANK, d.toBank); assertEquals(LocalDate.of(2026, 12, 24), d.date)
+        val logo = SlipTextParser.parse("SCB\nโอนเงินสำเร็จ\nนาย ทดสอบ หนึ่ง\nxxx-xxx123-4\nน.ส. ตัวอย่าง สอง\nxxx-xxx567-8\nจำนวนเงิน 50.00", null, today)
+        assertEquals(Bank.SCB, logo.issuer); assertEquals(Bank.SCB, logo.fromBank); assertNull("receiver's logo has no text", logo.toBank)
+        val q = SlipTextParser.parse("โอนเงินสำเร็จ\nนาย ทดสอบ หนึ่ง\nxxx-x-x1234-x\nน.ส. ตัวอย่าง สอง\nธ.ก.ส.\nxxx-x-x5678-x\nจำนวนเงิน 50.00", SlipQr(Bank.SCB, "014", "2026122412345678901"), today)
+        assertEquals(Bank.SCB, q.issuer); assertEquals(Bank.BAAC, q.toBank); assertEquals(LocalDate.of(2026, 12, 24), q.date); assertTrue(q.dateFromReference)
+        assertNull(SlipTextParser.parse("สวัสดี\nจำนวนเงิน 50.00", null, today).issuer)
+    }
+
+    @Test fun datesFromReferencesAndMisreadMonths() {
+        assertEquals(LocalDate.of(2026, 12, 24), ThaiDates.findDate("24 ธันวาดม 2569", today)); assertNull("unclear short month is not guessed", ThaiDates.findDate("24 น.ค. 2569", today))
+        assertNull(ThaiDates.fromReference("016358184502ABC01234", today)); assertNull(ThaiDates.fromReference("2027010112345678", today)); assertNull(ThaiDates.fromReference("2026133012345678", today))
+    }
+
+    /** Text as Tesseract really returned it for an invented slip with small grey print. */
+    @Test fun repairsMisreadAccountMasksAndLabels() {
+        val d = SlipTextParser.parse("SCB\nโอนเงินส\u0E4D\u0E32เร็จ\n24 ธ.ค. 2569 - 18:45\nรหัสอฮ้างอิง: 202612240aBcDeFgHiJkLmN\nจาก     นาย ทดสอบ หนึ่ง\n2%%0<-%%<123-4\nไปยัง     น.ส. ตัวอย่าง สอง\n%-5678\nจ\u0E4D\u0E32นวนเงิน    2,000.00\nส่วนลด 5.00", null, today)
+        assertEquals(200000L, d.amountSatang); assertEquals("202612240aBcDeFgHiJkLmN", d.referenceId); assertEquals("x-5678", d.receiverAccount); assertTrue(d.senderAccount!!.endsWith("123-4")); assertEquals(Bank.SCB, d.issuer)
+    }
+
+    @Test fun secondLookOnlyFillsBlanks() {
+        val a = SlipData(amountSatang = 100, confidence = 40); val b = SlipData(amountSatang = 999, date = today, issuer = Bank.SCB, confidence = 30)
+        val r = SlipTextParser.fillBlanks(a, b); assertEquals(100L, r.amountSatang); assertEquals(today, r.date); assertEquals(Bank.SCB, r.issuer); assertEquals(Bank.SCB, r.fromBank)
+    }
+
     @Test fun imageCleanup() {
         val w = 200; val h = 200
         val img = GrayImage(w, h, ByteArray(w * h) { val x = it % w; val y = it / w; (if (x in 60..140 && y in 60..140 && (x / 4 + y / 4) % 2 == 0) 120 else 150).toByte() })

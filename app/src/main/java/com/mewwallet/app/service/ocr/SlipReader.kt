@@ -82,11 +82,16 @@ class SlipReader(private val context: Context) {
                     if (best.second >= 60) break
                 }
             }
+            // Scattered layouts and coloured slips: look again for loose pieces of text when a key fact is missing.
+            if (data.amountSatang == null || data.date == null || data.dateFromReference || data.issuer == null) {
+                val again = recognise(bitmap, camera, sparse = true)
+                data = SlipTextParser.fillBlanks(data, SlipTextParser.parse(again.first, qr, today))
+            }
             SlipScan(bitmap, sha256(bytes), data, true)
         }
     }
 
-    private fun recognise(source: Bitmap, camera: Boolean): Pair<String, Int> {
+    private fun recognise(source: Bitmap, camera: Boolean, sparse: Boolean = false): Pair<String, Int> {
         // Tesseract works best with letters around 30 px tall; that is roughly a 1400 px wide slip.
         val short = minOf(source.width, source.height)
         val b = ImageLoader.transform(source, 0f, (1400f / short).coerceIn(0.5f, 2f))
@@ -96,7 +101,7 @@ class SlipReader(private val context: Context) {
         val tess = TessBaseAPI()
         try {
             if (!tess.init(dataPath(), "tha+eng")) throw FileProblem("เปิดระบบอ่านตัวหนังสือไม่สำเร็จ", "The text reader could not start.")
-            tess.setPageSegMode(TessBaseAPI.PageSegMode.PSM_SINGLE_COLUMN)
+            tess.setPageSegMode(if (sparse) TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT else TessBaseAPI.PageSegMode.PSM_SINGLE_COLUMN)
             tess.setImage(clean)
             return tess.utF8Text.orEmpty() to tess.meanConfidence()
         } finally { tess.recycle() }

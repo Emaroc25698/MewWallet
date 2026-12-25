@@ -30,6 +30,14 @@ enum class Bank(val code: String?, val thai: String, val english: String, val al
     GHB("033", "ธอส.", "GHB", listOf("อาคารสงเคราะห์", "ธอส", "government housing", "ghb")),
     CIMBT("022", "ซีไอเอ็มบี ไทย", "CIMB Thai", listOf("ซีไอเอ็มบี", "cimb")),
     TRUEMONEY(null, "ทรูมันนี่", "TrueMoney", listOf("ทรูมันนี่", "truemoney", "true money")),
+    BAAC("034", "ธ.ก.ส.", "BAAC", listOf("ธ.ก.ส", "ธกส", "เพื่อการเกษตร", "baac")),
+    UOB("024", "ยูโอบี", "UOB", listOf("ยูโอบี", "uob", "united overseas")),
+    KKP("069", "เกียรตินาคินภัทร", "KKP", listOf("เกียรตินาคิน", "kkp", "kiatnakin")),
+    TISCO("067", "ทิสโก้", "TISCO", listOf("ทิสโก้", "tisco")),
+    LHB("073", "แลนด์ แอนด์ เฮ้าส์", "LH Bank", listOf("แลนด์ แอนด์ เฮ้าส์", "แลนด์แอนด์เฮ้าส์", "lh bank", "land and houses")),
+    ICBC("070", "ไอซีบีซี (ไทย)", "ICBC Thai", listOf("ไอซีบีซี", "icbc")),
+    ISBT("066", "อิสลามแห่งประเทศไทย", "Islamic Bank", listOf("อิสลามแห่งประเทศไทย", "islamic bank", "ibank")),
+    TCRB("071", "ไทยเครดิต", "Thai Credit", listOf("ไทยเครดิต", "thai credit")),
     OTHER(null, "อื่น ๆ", "Other", emptyList());
 
     companion object {

@@ -29,6 +29,11 @@ class PhoneFeaturesTest {
         assertNotNull("QR", d.qr); assertEquals("016358184502ABC01234", d.referenceId)
     }
 
+    @Test fun findsBankFromHeadingWithoutQr() = runBlocking {
+        val d = g.slipReader.read(i.context.assets.open("slip-heading.png").readBytes(), useOcr = true, camera = false).data
+        assertEquals(Bank.SCB, d.issuer); assertEquals(LocalDate.of(2026, 12, 24), d.date); assertEquals(200000L, d.amountSatang); assertNull(d.qr)
+    }
+
     @Test fun readsAllowedNotificationsAndSkipsOtp() = runBlocking {
         assumeTrue("posting from the shell needs Android 10", Build.VERSION.SDK_INT >= 29)
         g.prefs.update { it.copy(readNotifications = true, bankApps = mapOf("com.android.shell" to Bank.KBANK)) }

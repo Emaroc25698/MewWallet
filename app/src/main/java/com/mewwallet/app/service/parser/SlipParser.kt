@@ -20,6 +20,10 @@ data class SlipData(
     val receiverAccount: String? = null,
     val referenceId: String? = null,
     val feeSatang: Long? = null,
+    /** The bank whose app made this slip: from the slip QR first, then from the heading. */
+    val issuer: Bank? = null,
+    /** True when the printed date was unreadable and the day came from the reference number. */
+    val dateFromReference: Boolean = false,
     val qr: SlipQr? = null,
     val confidence: Int = 0,
 )
@@ -70,10 +74,10 @@ object SlipTextParser {
     private val balanceLabel = Regex("คงเหลือ|balance", RegexOption.IGNORE_CASE)
     private val person = Regex("^(?:[^ก-๙A-Za-z]*)(?:(?:จาก|ไปยัง|ผู้โอน|ผู้รับ(?:เงิน)?|from|to)\\s*:?\\s*)?((?:นาย|นางสาว|นาง|น\\.\\s?ส\\.|ด\\.ช\\.|ด\\.ญ\\.|บจก\\.?|บมจ\\.?|บริษัท|หจก\\.?|ร้าน|Mr\\.?|Mrs\\.?|Ms\\.?|Miss)\\s*.{2,50})$", RegexOption.IGNORE_CASE)
     private val account = Regex("(?=[\\dxX*-]{0,18}[xX*])[\\dxX*][\\dxX*-]{4,18}[\\dxX*]")
-    private val ref = Regex("(?:รหัสอ้างอิง|เลขที่อ้างอิง|เลขอ้างอิง|หมายเลขอ้างอิง|เลขที่รายการ|เลขที่ธุรกรรม|\\bref(?:erence)?\\.?(?:\\s*(?:no|id|code))?|transaction\\s*(?:id|no))\\.?\\s*[:：]?\\s*([A-Za-z0-9]{8,40})", RegexOption.IGNORE_CASE)
+    private val ref = Regex("(?:(?:รหัส|เลขที่|หมายเลข|เลข)\\s*อ.{0,3}างอิง|เลขที่รายการ|เลขที่ธุรกรรม|\\bref(?:erence)?\\.?(?:\\s*(?:no|id|code))?|transaction\\s*(?:id|no))\\.?\\s*[:：]?\\s*([A-Za-z0-9]{8,40})", RegexOption.IGNORE_CASE)
 
     /** Tesseract tends to put spaces between Thai letters; close them up but keep spaces next to Latin and digits. */
-    fun normalise(ocr: String): List<String> = thaiDigitsToArabic(ocr).lines()
+    fun normalise(ocr: String): List<String> = thaiDigitsToArabic(ocr).replace("\u0E4D\u0E32", "\u0E33").lines().map(::repairMask)
         .map { line ->
             val single = Regex("(?<=[ก-๙]) (?=[ก-๙])")
             // Only collapse when most Thai "words" are single letters; otherwise spaces separate first and last names.
@@ -81,6 +85,12 @@ object SlipTextParser {
             val broken = words.size >= 3 && words.count { it.length <= 2 } * 2 > words.size
             (if (broken) line.replace(single, "") else line).replace(Regex("\\s+"), " ").trim()
         }.filter { it.isNotEmpty() }
+
+    /** Small "xxx-x-x1234-x" often comes back as "%%<-%-%1234-%". Only words shaped like a masked account are touched. */
+    private fun repairMask(line: String): String = Regex("\\S*[%<>«*xX]\\S*").replace(line) { m ->
+        val w = m.value
+        if ('-' in w && w.count(Char::isDigit) >= 3 && w.all { it.isDigit() || it in "%<>«*xX-" }) w.replace(Regex("[%<>«]"), "x") else w
+    }
 
     fun parse(ocr: String, qr: SlipQr? = null, today: LocalDate): SlipData {
         val lines = normalise(ocr)
@@ -105,29 +115,41 @@ object SlipTextParser {
         val accountsAt = lines.flatMapIndexed { i, l -> account.findAll(l).map { i to it.value }.toList() }.filter { (_, a) -> a.count(Char::isDigit) >= 3 }
         val accounts = accountsAt.map { it.second }
         val banksAt = lines.mapIndexedNotNull { i, l -> if (ref.containsMatchIn(l)) null else Bank.findIn(l)?.let { i to it } }
-        val banks = banksAt.map { it.second }.fold(emptyList<Bank>()) { acc, b -> if (acc.lastOrNull() == b && acc.size != 1) acc else acc + b }
-        val secondSide = peopleAt.getOrNull(1)?.first
-        val firstAccount = accountsAt.getOrNull(0)?.first
+        val firstSide = listOfNotNull(peopleAt.getOrNull(0)?.first, accountsAt.getOrNull(0)?.first).minOrNull()
+        val secondSide = peopleAt.getOrNull(1)?.first ?: accountsAt.getOrNull(1)?.first
+        val body = banksAt.filter { firstSide == null || it.first >= firstSide }
+        val heading = banksAt.filter { firstSide != null && it.first < firstSide }.map { it.second }
+        // The app that makes a transfer slip is the sender's own bank.
+        val issuer = qr?.bank ?: heading.firstOrNull()
         val from: Bank?; val to: Bank?
         when {
-            qr?.bank != null -> { from = qr.bank; to = banks.dropWhile { it == qr.bank }.ifEmpty { banks.drop(1) }.firstOrNull() }
-            banks.size >= 2 -> { from = banks[0]; to = banks[1] }
-            // A single bank name is only used when its position clearly ties it to one side.
-            else -> {
-                val at = banksAt.firstOrNull()?.first
-                from = banks.firstOrNull()?.takeIf { at != null && secondSide != null && at < secondSide && firstAccount != null && at <= firstAccount }
-                to = banks.firstOrNull()?.takeIf { at != null && secondSide != null && at > secondSide }
+            body.size >= 2 -> { from = qr?.bank ?: body[0].second; to = body[1].second }
+            body.size == 1 -> {
+                val (at, bank) = body[0]
+                // Without names, "bank, account, bank, account" puts the receiver's bank right after the first account.
+                val receiver = secondSide != null && (at >= secondSide || (peopleAt.isEmpty() && firstSide != null && at > firstSide))
+                val sender = secondSide != null && !receiver
+                from = issuer ?: bank.takeIf { sender }
+                // "Bank, name, account" layouts print the receiver's bank just above the receiver's name.
+                to = bank.takeIf { receiver || (issuer != null && it != issuer) }
             }
+            heading.size >= 2 -> { from = issuer; to = heading[1].takeIf { firstSide == null } }
+            else -> { from = issuer; to = null }
         }
 
-        val date = ThaiDates.findDate(text, today)?.takeIf { it <= today.plusDays(1) }
+        val secondPerson = peopleAt.getOrNull(1)?.first
+        val senderAccount = if (secondPerson != null) accountsAt.firstOrNull { it.first < secondPerson }?.second else accounts.getOrNull(0).takeIf { accounts.size >= 2 }
+        val receiverAccount = if (secondPerson != null) accountsAt.firstOrNull { it.first >= secondPerson }?.second else accounts.getOrNull(1)
+
+        val reference = qr?.transactionRef ?: ref.find(text)?.groupValues?.get(1)
+        val printedDate = ThaiDates.findDate(text, today)?.takeIf { it <= today.plusDays(1) }
+        val date = printedDate ?: ThaiDates.fromReference(reference, today)
         val time = ThaiDates.findTime(text)
-        val printedRef = ref.find(text)?.groupValues?.get(1)
         var score = 0
         if (amount != null) score += if (labelled.size == 1) 40 else 25
-        if (date != null) score += 15
+        if (printedDate != null) score += 15 else if (date != null) score += 8
         if (time != null) score += 10
-        if (qr != null) score += 15 else if (printedRef != null) score += 8
+        if (qr != null) score += 15 else if (reference != null) score += 8
         if (people.size >= 2) score += 10
         if (accounts.isNotEmpty()) score += 10
         return SlipData(
@@ -135,8 +157,22 @@ object SlipTextParser {
             // One name alone could be either side, so it is only used when both were found.
             senderName = people.getOrNull(0).takeIf { people.size >= 2 }, receiverName = people.getOrNull(1),
             fromBank = from, toBank = to,
-            senderAccount = accounts.getOrNull(0).takeIf { accounts.size >= 2 }, receiverAccount = accounts.getOrNull(1),
-            referenceId = qr?.transactionRef ?: printedRef, feeSatang = fee?.value, qr = qr, confidence = score,
+            senderAccount = senderAccount, receiverAccount = receiverAccount,
+            referenceId = reference, issuer = issuer ?: from, dateFromReference = printedDate == null && date != null, feeSatang = fee?.value, qr = qr, confidence = score,
         )
+    }
+
+    /** Second look at the same picture: only fills blanks, never overrides what was read first. */
+    fun fillBlanks(first: SlipData, second: SlipData): SlipData {
+        val takeDate = first.date == null || (first.dateFromReference && second.date != null && !second.dateFromReference)
+        val r = first.copy(
+            amountSatang = first.amountSatang ?: second.amountSatang,
+            date = if (takeDate) second.date else first.date,
+            dateFromReference = if (takeDate) second.dateFromReference else first.dateFromReference,
+            time = first.time ?: second.time, referenceId = first.referenceId ?: second.referenceId,
+            issuer = first.issuer ?: second.issuer, fromBank = first.fromBank ?: second.issuer,
+        )
+        fun gain(had: Any?, has: Any?, points: Int) = if (had == null && has != null) points else 0
+        return r.copy(confidence = (first.confidence + gain(first.amountSatang, r.amountSatang, 25) + gain(first.date, r.date, 12) + gain(first.time, r.time, 8)).coerceAtMost(100))
     }
 }

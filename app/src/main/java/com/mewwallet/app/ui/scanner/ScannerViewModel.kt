@@ -63,11 +63,13 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         val scan = g.slipReader.read(bytes, g.prefs.flow.first().ocr, item is Item.Photo)
         val d = scan.data; val accounts = g.repository.accounts()
         val dir = SlipDirection.resolve(accounts, d.fromBank, d.senderAccount, d.toBank, d.receiverAccount)
+        // Direction still unknown, but only one of her accounts is at a bank on this slip: preselect the account, not the direction.
+        val likely = if (dir.accountId != null) null else accounts.filter { a -> !a.archived && a.bank != null && (a.bank == d.fromBank?.name || a.bank == d.toBank?.name) }.singleOrNull()
         val now = System.currentTimeMillis()
         // A missing date is shown as "today" in the form, with a visible note asking Mew to check it.
         val time = d.date?.atTime(d.time ?: LocalTime.NOON)?.toMillis() ?: now
         val category = dir.type?.let { g.repository.suggestCategory(it, d.receiverName, d.senderName) }
-        val draft = TransactionEntity(type = dir.type, amountSatang = d.amountSatang ?: 0, accountId = dir.accountId, destinationAccountId = dir.destinationId, categoryId = category?.id, senderName = d.senderName, receiverName = d.receiverName,
+        val draft = TransactionEntity(type = dir.type, amountSatang = d.amountSatang ?: 0, accountId = dir.accountId ?: likely?.id, destinationAccountId = dir.destinationId, categoryId = category?.id, senderName = d.senderName, receiverName = d.receiverName,
             transactionTime = time, referenceId = d.referenceId, source = TxSource.SLIP, confidenceScore = d.confidence, bank = d.fromBank?.name)
         return ScanState.Review(scan, TxForm(draft, d.feeSatang ?: 0), g.repository.findDuplicate(draft, scan.hash), number, total)
     }

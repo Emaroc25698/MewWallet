@@ -44,7 +44,8 @@ object ThaiDates {
 
     /** First plausible date in [text], or null. Never guesses a missing part. */
     fun findDate(text: String, today: LocalDate = LocalDate.now(BANGKOK)): LocalDate? {
-        val s = thaiDigitsToArabic(text)
+        // OCR reads the dots in "ธ.ค." as commas or middle dots.
+        val s = thaiDigitsToArabic(text).replace(Regex("(?<=[ก-๙])[,·•]"), ".")
         Regex("(?<!\\d)(\\d{4})-(\\d{2})-(\\d{2})(?!\\d)").find(s)?.let { m ->
             val (y, mo, d) = m.destructured
             build(resolveYear(y.toInt(), today), mo.toInt(), d.toInt())?.let { return it }
@@ -78,7 +79,27 @@ object ThaiDates {
         val k = raw.replace(Regex("[.\\s]"), "")
         full.indexOfFirst { it == k }.let { if (it >= 0) return it + 1 }
         short.indexOfFirst { it.replace(".", "") == k }.let { if (it >= 0) return it + 1 }
+        // A full month name with one or two misread letters is accepted only when a single month fits.
+        // Short forms are not: "ม.ค." and "มี.ค." are too close to guess between.
+        if (k.length >= 5) full.filter { distance(it, k) <= 2 }.singleOrNull()?.let { return full.indexOf(it) + 1 }
         return null
+    }
+
+    private fun distance(a: String, b: String): Int {
+        var row = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val next = IntArray(b.length + 1); next[0] = i
+            for (j in 1..b.length) next[j] = minOf(row[j] + 1, next[j - 1] + 1, row[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            row = next
+        }
+        return row[b.length]
+    }
+
+    /** Some references start with the day itself (20261224...). Used only when no date could be read. */
+    fun fromReference(ref: String?, today: LocalDate = LocalDate.now(BANGKOK)): LocalDate? {
+        val m = Regex("^(20\\d{2})(\\d{2})(\\d{2})\\d{4,}").find(ref ?: return null) ?: return null
+        val (y, mo, d) = m.destructured
+        return build(y.toInt(), mo.toInt(), d.toInt())?.takeIf { it <= today && it >= today.minusYears(2) }
     }
 
     private operator fun CharRange.contains(c: Char?): Boolean = c != null && c >= first && c <= last

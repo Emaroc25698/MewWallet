@@ -101,9 +101,15 @@ private fun SlipReview(vm: MainViewModel, svm: ScannerViewModel, s: ScanState.Re
             Spacer(Modifier.height(8.dp))
             fun side(name: String?, bank: Bank?, acc: String?) = listOfNotNull(name, bank?.let(::bankLabel), acc).joinToString(" · ").ifEmpty { null }
             val missing = t("อ่านไม่ได้", "not readable")
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(t("🏦 สลิปจาก", "🏦 Slip from") to (d.issuer?.let(::bankLabel) ?: t("ไม่แน่ใจ", "Not sure")), t("📅 วันที่โอน", "📅 Paid on") to (d.date?.let { ThaiDates.format(it, !Lang.english) } ?: t("อ่านไม่ได้", "Not readable"))).forEach { (k, v) ->
+                    Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp)) { Text(k, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer); Text(v, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer) }
+                }
+            }
             listOf(t("จำนวนเงิน", "Amount") to d.amountSatang?.let(Money::formatBaht), t("วันที่", "Date") to d.date?.let { ThaiDates.format(it, !Lang.english) }, t("เวลา", "Time") to d.time?.let(ThaiDates::formatTime), t("จาก", "From") to side(d.senderName, d.fromBank, d.senderAccount), t("ถึง", "To") to side(d.receiverName, d.toBank, d.receiverAccount), t("เลขอ้างอิง", "Reference") to d.referenceId, t("ค่าธรรมเนียม", "Fee") to d.feeSatang?.let(Money::formatBaht), t("QR บนสลิป", "Slip QR") to if (d.qr != null) t("อ่านได้ (ไม่ใช่การยืนยันว่าจริง)", "Read (not proof it is genuine)") else null)
                 .forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) { Text(k, Modifier.weight(.35f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(v ?: missing, Modifier.weight(.65f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium, color = if (v == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface) } }
         }
+        if (d.dateFromReference) Notice(t("วันที่บนสลิปอ่านไม่ชัด จึงใช้วันที่จากเลขอ้างอิง ช่วยตรวจด้วยนะ", "The printed date was unclear, so it comes from the reference number. Please check it."), "📅")
         if (d.date == null) Notice(t("อ่านวันที่ไม่ได้ ตอนนี้ใส่เป็นวันนี้ไว้ก่อน ช่วยตรวจด้วยนะ", "The date was not readable, so today is filled in. Please check it."), "📅")
         if (s.form.type == null) Notice(t("ยังไม่รู้ว่าบัญชีไหนเป็น\u200Bของ\u200Bมิว เลือกเองได้เลยว่าเป็นรายรับหรือรายจ่าย (ใส่เลขท้ายในหน้าบัญชี ครั้งหน้าแอปจะรู้เอง)", "I can't tell which account is yours, so please choose. Add the visible digits to your account and I will know next time."), "🤔")
         if (w.accounts.none { !it.archived }) Notice(t("สร้างบัญชีก่อนบันทึกนะ ที่ ตั้งค่า > บัญชี", "Create an account first in Settings > Accounts"), "👛")

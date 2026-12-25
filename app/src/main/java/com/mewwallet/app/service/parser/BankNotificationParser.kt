@@ -153,9 +153,11 @@ class CimbParser : GenericBankParser(Bank.CIMBT)
 class TrueMoneyParser : GenericBankParser(Bank.TRUEMONEY)
 
 object ParserRegistry {
-    val all: List<BankNotificationParser> = listOf(
+    private val named: List<BankNotificationParser> = listOf(
         KPlusParser(), ScbParser(), KrungthaiParser(), BangkokBankParser(), KrungsriParser(), TtbParser(),
         MyMoParser(), GhbParser(), CimbParser(), TrueMoneyParser(), GenericBankParser(Bank.OTHER, ParserSupport.EXPERIMENTAL),
     )
+    /** Banks without a class of their own use the generic rules. */
+    val all: List<BankNotificationParser> = Bank.entries.map { b -> named.firstOrNull { it.bank == b } ?: GenericBankParser(b) }
     fun forBank(bank: Bank): BankNotificationParser = all.first { it.bank == bank }
 }

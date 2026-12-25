@@ -52,7 +52,7 @@ if not find('เริ่มออมกัน'): back()
 tap('เริ่มออมกัน', scroll=True); see('วันนี้จะได้เท่าไหร่'); tap('สุ่มยอดวันนี้'); see('ออมแล้ว ♡'); shot('daily-drawn')
 drawn = [t for t, _, _ in nodes() if re.fullmatch(r'฿\d+', t)]; print('DREW', drawn)
 if not drawn or not 20 <= int(drawn[0][1:]) <= 62: bad.append('draw range')
-tap('ออมแล้ว ♡', exact=True); see('วันนี้ออมแล้ว'); tap('ดูปฏิทินการออม', scroll=True); time.sleep(1); shot('daily-saved'); back()
+tap('ออมแล้ว ♡', exact=True); see('วันนี้ออมแล้ว'); see('เหลืออีก 364 วัน'); tap('ดูปฏิทินการออม', scroll=True); time.sleep(1); shot('daily-saved'); back()
 tap('เกี่ยวกับ MewWallet', scroll=True, wait=25); see('ถึงมิว'); shot('about'); back()
 # share a slip from another app
 adb('push', 'tools/device/slip-invented.png', '/sdcard/Pictures/slip.png')

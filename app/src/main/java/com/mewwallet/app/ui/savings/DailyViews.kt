@@ -61,7 +61,8 @@ fun DailyBox(vm: MainViewModel, w: Wallet, s: DailyState, onSaved: (finished: Bo
             }
         }
         val days = w.contributions.filter { it.goalId == id && it.amountSatang > 0 }.map { it.createdAt.toBangkok().toLocalDate() }.toSet()
-        Text(t("ออมมาแล้ว ${days.size} วัน · เหลืออีก ${s.daysLeft} วัน", "${days.size} day(s) saved · ${s.daysLeft} left"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val left = s.daysLeft - if (s.savedToday) 1 else 0
+        Text(t("ออมมาแล้ว ${days.size} วัน · เหลืออีก $left วัน", "${days.size} day(s) saved · $left left"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         TextButton(onClick = { calendar = !calendar }) { Text(if (calendar) t("ซ่อนปฏิทิน", "Hide calendar") else t("📅 ดูปฏิทินการออม", "📅 Saving calendar")) }
         if (calendar) SavingCalendar(days, LocalDate.ofEpochDay(s.today))
         s.gentlerEnd?.let { end ->

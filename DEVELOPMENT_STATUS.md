@@ -6,7 +6,7 @@
 
 | รายการ | ผล |
 | --- | --- |
-| `testDebugUnitTest` | ผ่าน 47 ข้อ |
+| `testDebugUnitTest` | ผ่าน 49 ข้อ |
 | `lintDebug` / `assembleDebug` | ผ่าน |
 | Instrumented tests, Android 15 (API 35) | ผ่าน 12/12 |
 | Instrumented tests, Android 8.0 (API 26) | ผ่าน 11, ข้าม 1 (แจ้งเตือน ต้องใช้ Android 10+ ในการทดสอบ) |

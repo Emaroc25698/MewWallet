@@ -89,6 +89,15 @@ class WalletRepositoryTest {
         assertEquals(700_00L, balance(1)); m.restore(file, pw.toCharArray()); assertEquals(900_00L, balance(1))
     }
 
+    @Test fun dailySavingDrawsOnceSavesOnceAndLeavesBalancesAlone() = runBlocking {
+        val day = 21_000L
+        repo.createDailyGoal(com.mewwallet.app.data.entity.SavingsGoalEntity(name = "g", targetSatang = 15_000_00, startDay = day, targetDay = day + 364, color = 0, icon = "piggy"), day)
+        val id = repo.fresh.first().goals[0].id; val a = repo.drawDaily(id, day)
+        assertTrue(a in 20_00L..62_00L); repeat(5) { assertEquals(a, repo.drawDaily(id, day)) }
+        assertTrue(repo.saveDaily(id, a, day)); assertFalse(repo.saveDaily(id, a, day))
+        val w = repo.fresh.first(); assertEquals(a, w.goalStates[0].saved); assertTrue(w.daily(w.goalStates[0], day)!!.savedToday); assertNull(w.daily(w.goalStates[0], day + 1)!!.draw); assertEquals(1_000_00L, balance(1))
+    }
+
     @Test fun incompleteBackupRollsBack() = runBlocking {
         val m = BackupManager(db); val pw = "mew-password".toCharArray(); repo.saveReviewed(tx(TxType.EXPENSE, 100), learn = false)
         val p = BackupCodec.decrypt(m.create(pw), pw); val bad = p.copy(tables = p.tables.map { if (it.name == "accounts") it.copy(rows = emptyList()) else it })

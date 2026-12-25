@@ -140,7 +140,7 @@ class MainActivity : FragmentActivity() {
 
     companion object {
         const val EXTRA_ROUTE = "route"
-        private val ROUTES = setOf("budgets", "recurring", "review")
+        private val ROUTES = setOf("budgets", "recurring", "review", "goals")
         private var lastNonConfigUnlocked = false
     }
 }

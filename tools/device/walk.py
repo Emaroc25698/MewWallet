@@ -47,6 +47,12 @@ for r, seen in (('บัญชี', 'สินทรัพย์'), ('งบป�
 tap('ระบบอัตโนมัติ', exact=True, scroll=True); tap('เลือกแอป', exact=True); see('ไม่พบแอปธนาคาร'); shot('bank-list')
 if find('Chrome') or find('Calendar'): bad.append('non-bank app listed')
 tap('ไม่เจอแอปธนาคาร'); time.sleep(1); shot('other-apps'); back(); back()
+tap("Mew's Dream", exact=True, scroll=True); tap('🎲 ออมสุ่มทุกวัน', exact=True, scroll=True); tap('อยากเก็บให้ได้เท่าไหร่'); adb('shell', 'input', 'text', '15000'); time.sleep(1); see('เฉลี่ยวันละ'); shot('daily-new'); back() if find('q', True) else None
+if not find('เริ่มออมกัน'): back()
+tap('เริ่มออมกัน', scroll=True); see('วันนี้จะได้เท่าไหร่'); tap('สุ่มยอดวันนี้'); see('ออมแล้ว ♡'); shot('daily-drawn')
+drawn = [t for t, _, _ in nodes() if re.fullmatch(r'฿\d+', t)]; print('DREW', drawn)
+if not drawn or not 20 <= int(drawn[0][1:]) <= 62: bad.append('draw range')
+tap('ออมแล้ว ♡', exact=True); see('วันนี้ออมแล้ว'); tap('ดูปฏิทินการออม', scroll=True); time.sleep(1); shot('daily-saved'); back()
 tap('เกี่ยวกับ MewWallet', scroll=True, wait=25); see('ถึงมิว'); shot('about'); back()
 # share a slip from another app
 adb('push', 'tools/device/slip-invented.png', '/sdcard/Pictures/slip.png')

@@ -132,6 +132,25 @@ class FinanceTest {
         assertTrue(GoalState(g, 1_000_00).done); assertNull(GoalState(g, 1_000_00).perMonth(day))
     }
 
+    @Test fun dailyDrawsReachTheTargetExactly() {
+        for (target in longArrayOf(5_000_00, 15_000_00, 36_500_00, 15_000_55)) for (seed in 1..200) {
+            val r = kotlin.random.Random(seed); val usual = DailySaving.range(target, 365); var left = target; val seen = HashSet<Long>()
+            for (d in 365L downTo 1L) { val x = DailySaving.draw(left, d, usual, r); assertTrue("$target day $d drew $x", x in usual.first - 200..usual.last + 200); left -= x; seen += x }
+            assertEquals(0L, left); assertTrue(seen.size > 5)
+        }
+        assertEquals(20_00L..62_00L, DailySaving.range(15_000_00, 365)); assertEquals(50_00L..150_00L, DailySaving.range(36_500_00, 365))
+    }
+
+    @Test fun dailyDrawsAfterMissedDaysAndEdges() {
+        for (seed in 1..200) { val r = kotlin.random.Random(seed); val usual = DailySaving.range(15_000_00, 365); var left = 15_000_00L
+            for (d in 365L downTo 1L) if (d == 1L || r.nextInt(3) > 0) { val x = DailySaving.draw(left, d, usual, r); assertTrue(x in 1..left); left -= x }
+            assertEquals(0L, left) }
+        val u = DailySaving.range(100_00, 365); assertEquals(0L, DailySaving.draw(0, 10, u)); assertEquals(55L, DailySaving.draw(55, 10, u)); assertEquals(777L, DailySaving.draw(777, 1, u))
+        assertNull(DailySaving.gentlerEnd(15_000_00, 0, 364, 41_00)); assertEquals(365L, DailySaving.gentlerEnd(15_000_00, 0, 99, 41_00))
+        assertEquals(DailyDraw(5, 100, true), DailyDraw.parse("5|100|1")); assertNull(DailyDraw.parse("x")); assertNull(DailyPlan.parse("")); assertEquals(DailyPlan(9, 8), DailyPlan.parse(DailyPlan(9, 8).toString()))
+        assertEquals(LocalDate.of(2027, 12, 24), DailySaving.oneYear(LocalDate.of(2026, 12, 25)))
+    }
+
     @Test fun recurringDates() {
         val a = LocalDate.of(2026, 1, 31)
         assertEquals(LocalDate.of(2026, 2, 28), Recurring.next(a, a, Frequency.MONTHLY)); assertEquals(LocalDate.of(2026, 3, 31), Recurring.next(a, LocalDate.of(2026, 2, 28), Frequency.MONTHLY))

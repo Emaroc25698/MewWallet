@@ -5,4 +5,5 @@
     <string name="channel_budget">งบประมาณ</string>
     <string name="channel_bill">บิลใกล้ครบกำหนด</string>
     <string name="channel_review">รายการรอตรวจ</string>
+    <string name="channel_saving">ออมเงินรายวัน</string>
 </resources>

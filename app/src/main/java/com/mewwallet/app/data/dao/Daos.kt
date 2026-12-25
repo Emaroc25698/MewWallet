@@ -55,6 +55,7 @@ interface PlanDao {
     @Delete suspend fun deleteBudget(b: BudgetEntity)
     @Query("SELECT * FROM savings_goals ORDER BY id") fun observeGoals(): Flow<List<SavingsGoalEntity>>
     @Query("SELECT imageFile FROM savings_goals WHERE imageFile IS NOT NULL") suspend fun goalImages(): List<String>
+    @Insert suspend fun insertGoal(g: SavingsGoalEntity): Long
     @Upsert suspend fun upsertGoal(g: SavingsGoalEntity)
     @Delete suspend fun deleteGoal(g: SavingsGoalEntity)
     @Query("SELECT * FROM savings_contributions ORDER BY createdAt DESC") fun observeContributions(): Flow<List<SavingsContributionEntity>>

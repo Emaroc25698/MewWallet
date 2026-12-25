@@ -11,7 +11,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -37,9 +40,10 @@ data class Wallet(
     val nickname: String get() = settings[NICKNAME]?.takeIf { it.isNotBlank() } ?: "มิว"
     fun account(id: Long?) = accountMap[id]
     fun category(id: Long?) = categoryMap[id]
+    fun daily(g: GoalState, today: Long): DailyState? = DailyPlan.parse(settings[DailyPlan.key(g.goal.id)])?.let { DailyState(g, it, today, DailyDraw.parse(settings[DailyDraw.key(g.goal.id)])?.takeIf { d -> d.day == today }) }
     fun budgetStates(month: YearMonth) = Budgets.states(budgets, transactions, month)
 
-    companion object { const val NICKNAME = "nickname"; const val PROFILE = "profile_image" }
+    companion object { /** "HH" in Bangkok time, or "off". */ const val SAVING_HOUR = "saving_hour"; const val NICKNAME = "nickname"; const val PROFILE = "profile_image" }
 }
 
 sealed interface SaveResult {
@@ -60,6 +64,7 @@ class WalletRepository(private val db: MewDatabase, scope: CoroutineScope, priva
 
     val wallet: StateFlow<Wallet> = fresh.stateIn(scope, SharingStarted.WhileSubscribed(5_000), Wallet())
 
+    private val drawing = Mutex()
     val recentEvents: Flow<List<NotificationEventEntity>> = events.observeRecent()
     fun sources(id: Long) = txs.observeSources(id)
     suspend fun transaction(id: Long) = txs.byId(id)
@@ -201,6 +206,22 @@ class WalletRepository(private val db: MewDatabase, scope: CoroutineScope, priva
     suspend fun saveGoal(g: SavingsGoalEntity) = plan.upsertGoal(g)
     suspend fun deleteGoal(g: SavingsGoalEntity) = plan.deleteGoal(g)
     suspend fun contribute(goalId: Long, satang: Long) = plan.insertContribution(SavingsContributionEntity(goalId = goalId, amountSatang = satang, createdAt = now()))
+    suspend fun createDailyGoal(g: SavingsGoalEntity, today: Long) = db.withTransaction { putSetting(DailyPlan.key(plan.insertGoal(g)), DailyPlan(today, 0).toString()) }
+    suspend fun setDaily(g: GoalState, on: Boolean, today: Long) = putSetting(DailyPlan.key(g.goal.id), if (on) DailyPlan(today, g.saved).toString() else "")
+
+    /** Returns today's amount, drawing it only if that has not happened yet. */
+    suspend fun drawDaily(goalId: Long, today: Long): Long = drawing.withLock {
+        DailyDraw.parse(book.setting(DailyDraw.key(goalId)))?.takeIf { it.day == today }?.let { return@withLock it.amount }
+        val w = fresh.first(); val s = w.goalStates.first { it.goal.id == goalId }.let { requireNotNull(w.daily(it, today)) }
+        DailySaving.draw(s.remaining, s.daysLeft, s.usual).also { putSetting(DailyDraw.key(goalId), DailyDraw(today, it, false).toString()) }
+    }
+
+    /** Ignores a second press on the same day. */
+    suspend fun saveDaily(goalId: Long, satang: Long, today: Long): Boolean = db.withTransaction {
+        val d = DailyDraw.parse(book.setting(DailyDraw.key(goalId)))
+        if (satang <= 0 || (d?.day == today && d.saved)) return@withTransaction false
+        contribute(goalId, satang); putSetting(DailyDraw.key(goalId), DailyDraw(today, satang, true).toString()); true
+    }
     suspend fun saveRecurring(r: RecurringExpenseEntity) = plan.upsertRecurring(r)
     suspend fun deleteRecurring(r: RecurringExpenseEntity) = plan.deleteRecurring(r)
 

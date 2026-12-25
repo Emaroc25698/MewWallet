@@ -4,4 +4,5 @@
     <string name="channel_budget">Budgets</string>
     <string name="channel_bill">Bills due</string>
     <string name="channel_review">Items to review</string>
+    <string name="channel_saving">Daily saving</string>
 </resources>

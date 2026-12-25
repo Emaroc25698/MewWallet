@@ -13,6 +13,7 @@ import com.mewwallet.app.service.ocr.SlipReader
 import com.mewwallet.app.service.update.Updater
 import com.mewwallet.app.service.work.Notifier
 import com.mewwallet.app.service.work.ReminderWorker
+import com.mewwallet.app.service.work.SavingWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,6 +45,7 @@ class MewApp : Application() {
             runCatching { g.repository.prepare(); g.repository.pruneEvents(); g.vault.keepOnly(g.repository.usedImages()) }
         }
         ReminderWorker.schedule(this)
+        SavingWorker.schedule(this)
     }
 }
 

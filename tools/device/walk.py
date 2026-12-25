@@ -44,6 +44,9 @@ def add(kind, digits):
 add('รายรับ', '20000'); add('รายจ่าย', '1250'); shot('home')
 for r, seen in (('รายการ', 'ค้นหาร้าน'), ('รายงาน', 'รายรับรวม'), ('ตั้งค่า', 'หมวดหมู่')): tap(r, exact=True); see(seen); shot(r)
 for r, seen in (('บัญชี', 'สินทรัพย์'), ('งบประมาณ', 'เพิ่มงบ'), ("Mew's Dream", 'สร้างเป้าหมาย'), ('รายจ่ายประจำ', 'เพิ่มรายจ่ายประจำ'), ('ระบบอัตโนมัติ', 'สิทธิ์อ่านการแจ้งเตือน')): tap(r, exact=True, scroll=True); see(seen); shot(r.replace("'", '')); back()
+tap('ระบบอัตโนมัติ', exact=True, scroll=True); tap('เลือกแอป', exact=True); see('ไม่พบแอปธนาคาร'); shot('bank-list')
+if find('Chrome') or find('Calendar'): bad.append('non-bank app listed')
+tap('ไม่เจอแอปธนาคาร'); time.sleep(1); shot('other-apps'); back(); back()
 tap('เกี่ยวกับ MewWallet', scroll=True, wait=25); see('ถึงมิว'); shot('about'); back()
 # share a slip from another app
 adb('push', 'tools/device/slip-invented.png', '/sdcard/Pictures/slip.png')

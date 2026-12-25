@@ -168,6 +168,12 @@ class ParserTest {
         assertNull(memo("บันทึกสลิปแล้ว\nจำนวนเงิน 80.00").memo); assertEquals("dinner", memo("Memo : dinner\nAmount 5.00").memo)
     }
 
+    @Test fun onlyBankAppsAreRecognised() {
+        for ((n, x) in listOf("Bangkok Bank" to Bank.BBL, "K PLUS" to Bank.KBANK, "TrueMoney" to Bank.TRUEMONEY, "SCB EASY" to Bank.SCB, "Krungthai NEXT" to Bank.KTB, "เป๋าตัง" to Bank.KTB, "krungsri" to Bank.BAY, "ttb touch" to Bank.TTB, "MyMo" to Bank.GSB,
+            "GHB ALL GEN" to Bank.GHB, "CIMB THAI" to Bank.CIMBT, "MAKE by KBank" to Bank.KBANK, "UOB TMRW" to Bank.UOB)) assertEquals(n, x, Bank.fromAppName(n))
+        for (n in listOf("7-Eleven", "Authenticator", "Auto Clicker", "Bixby", "Browser", "Canva", "CapCut", "Central", "ChatGPT", "Chrome", "LINE", "Google", "Facebook", "Disney+", "TikTok", "Shopee", "MewWallet")) assertNull(n, Bank.fromAppName(n))
+    }
+
     @Test fun secondLookOnlyFillsBlanks() {
         val a = SlipData(amountSatang = 100, confidence = 40); val b = SlipData(amountSatang = 999, date = today, issuer = Bank.SCB, confidence = 30)
         val r = SlipTextParser.fillBlanks(a, b); assertEquals(100L, r.amountSatang); assertEquals(today, r.date); assertEquals(Bank.SCB, r.issuer); assertEquals(Bank.SCB, r.fromBank)

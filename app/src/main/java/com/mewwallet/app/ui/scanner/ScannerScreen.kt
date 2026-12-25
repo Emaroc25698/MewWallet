@@ -106,7 +106,7 @@ private fun SlipReview(vm: MainViewModel, svm: ScannerViewModel, s: ScanState.Re
                     Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp)) { Text(k, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer); Text(v, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer) }
                 }
             }
-            listOf(t("จำนวนเงิน", "Amount") to d.amountSatang?.let(Money::formatBaht), t("วันที่", "Date") to d.date?.let { ThaiDates.format(it, !Lang.english) }, t("เวลา", "Time") to d.time?.let(ThaiDates::formatTime), t("จาก", "From") to side(d.senderName, d.fromBank, d.senderAccount), t("ถึง", "To") to side(d.receiverName, d.toBank, d.receiverAccount), t("เลขอ้างอิง", "Reference") to d.referenceId, t("ค่าธรรมเนียม", "Fee") to d.feeSatang?.let(Money::formatBaht), t("QR บนสลิป", "Slip QR") to if (d.qr != null) t("อ่านได้ (ไม่ใช่การยืนยันว่าจริง)", "Read (not proof it is genuine)") else null)
+            listOf(t("จำนวนเงิน", "Amount") to d.amountSatang?.let(Money::formatBaht), t("วันที่", "Date") to d.date?.let { ThaiDates.format(it, !Lang.english) }, t("เวลา", "Time") to d.time?.let(ThaiDates::formatTime), t("จาก", "From") to side(d.senderName, d.fromBank, d.senderAccount), t("ถึง", "To") to side(d.receiverName, d.toBank, d.receiverAccount), t("บันทึกช่วยจำ", "Memo") to (d.memo ?: t("ไม่มี", "None")), t("เลขอ้างอิง", "Reference") to d.referenceId, t("ค่าธรรมเนียม", "Fee") to d.feeSatang?.let(Money::formatBaht), t("QR บนสลิป", "Slip QR") to if (d.qr != null) t("อ่านได้ (ไม่ใช่การยืนยันว่าจริง)", "Read (not proof it is genuine)") else null)
                 .forEach { (k, v) -> Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) { Text(k, Modifier.weight(.35f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(v ?: missing, Modifier.weight(.65f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium, color = if (v == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface) } }
         }
         if (d.dateFromReference) Notice(t("วันที่บนสลิปอ่านไม่ชัด จึงใช้วันที่จากเลขอ้างอิง ช่วยตรวจด้วยนะ", "The printed date was unclear, so it comes from the reference number. Please check it."), "📅")
@@ -117,6 +117,9 @@ private fun SlipReview(vm: MainViewModel, svm: ScannerViewModel, s: ScanState.Re
         MoneyField(s.form.amount, t("จำนวนเงิน (บาท)", "Amount (THB)")) { s.form.amount = it }
         if (s.form.type != TxType.TRANSFER && s.form.feeSatang > 0) MoneyField(s.form.fee, t("ค่าธรรมเนียม บันทึกแยกเป็นรายจ่าย", "Fee, saved as its own expense")) { s.form.fee = it }
         TxDetails(s.form, w, vm, imageRow = false)
+        val note = s.form.note.trim(); val type = s.form.type
+        if (note.length in 2..30 && (type == TxType.EXPENSE || type == TxType.INCOME) && w.category(s.form.category)?.code?.startsWith("uncat") != false)
+            SecondaryButton(t("➕ สร้างหมวด “$note”", "➕ Create category “$note”"), enabled = !working) { run { s.form.category = vm.repo.createCategory(note, type); s.form.categoryTouched = true } }
         SwitchRow(t("เก็บรูปสลิปไว้ด้วย", "Keep the slip picture"), t("เข้ารหัสไว้ในแอป ถ้าไม่เปิดจะไม่เก็บรูป", "Encrypted inside the app. Off means not stored."), keep) { keep = it }
     }
     val old = when (val x = dup) { is DuplicateResult.Same -> x.existing; is DuplicateResult.Possible -> x.existing; else -> null }

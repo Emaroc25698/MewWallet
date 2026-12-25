@@ -252,7 +252,8 @@ fun statusLabel(x: TxStatus) = when (x) { TxStatus.CONFIRMED -> t("ยืนย�
 fun accountTypeLabel(x: AccountType) = when (x) { AccountType.BANK -> t("บัญชีธนาคาร", "Bank"); AccountType.CASH -> t("เงินสด", "Cash"); AccountType.E_WALLET -> "E-Wallet"; AccountType.SAVINGS -> t("ออมทรัพย์", "Savings"); AccountType.CREDIT_CARD -> t("บัตรเครดิต", "Credit card") }
 fun bankLabel(b: Bank) = if (Lang.english) b.english else b.thai
 fun dateLabel(d: LocalDate, today: LocalDate = LocalDate.now(BANGKOK)) = when (d) { today -> t("วันนี้", "Today"); today.minusDays(1) -> t("เมื่อวาน", "Yesterday"); else -> ThaiDates.format(d, !Lang.english) }
-fun title(x: TransactionEntity, w: Wallet): String = x.merchantName ?: (if (x.type == TxType.INCOME) x.senderName else x.receiverName) ?: x.description ?: (if (x.type == TxType.TRANSFER) typeLabel(x.type) else w.category(x.categoryId)?.label) ?: typeLabel(x.type)
+/** On a slip the memo says what it was for, which is more useful than the name of the receiver. */
+fun title(x: TransactionEntity, w: Wallet): String = x.merchantName ?: x.description.takeIf { x.source == TxSource.SLIP } ?: (if (x.type == TxType.INCOME) x.senderName else x.receiverName) ?: x.description ?: (if (x.type == TxType.TRANSFER) typeLabel(x.type) else w.category(x.categoryId)?.label) ?: typeLabel(x.type)
 
 @Composable
 fun amountColor(type: TxType?): Color = when (type) { TxType.INCOME -> LocalExtra.current.incomeText; TxType.EXPENSE -> LocalExtra.current.expenseText; else -> MaterialTheme.colorScheme.onSurface }

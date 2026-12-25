@@ -26,7 +26,7 @@ class PhoneFeaturesTest {
     @Test fun readsSlipTextAndQrOnTheDevice() = runBlocking {
         val d = g.slipReader.read(i.context.assets.open("slip-invented.png").readBytes(), useOcr = true, camera = false).data
         assertEquals(125050L, d.amountSatang); assertEquals(LocalDate.of(2026, 12, 24), d.date); assertEquals(Bank.KBANK, d.fromBank); assertEquals(Bank.SCB, d.toBank)
-        assertNotNull("QR", d.qr); assertEquals("016358184502ABC01234", d.referenceId)
+        assertNotNull("QR", d.qr); assertEquals("ค่าข้าว", d.memo); assertEquals("016358184502ABC01234", d.referenceId)
     }
 
     @Test fun findsBankFromHeadingWithoutQr() = runBlocking {

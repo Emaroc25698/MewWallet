@@ -19,8 +19,8 @@ android {
         applicationId = "com.mewwallet.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = (findProperty("mew.versionCode") as String?)?.toInt() ?: 3
-        versionName = "1.2.0"
+        versionCode = (findProperty("mew.versionCode") as String?)?.toInt() ?: 4
+        versionName = "1.3.0"
         buildConfigField("String", "UPDATE_URL", "\"${findProperty("mew.updateUrl") ?: "https://raw.githubusercontent.com/Emaroc25698/MewWallet-app/main/latest.json"}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += ((findProperty("mew.abi") as String?) ?: "arm64-v8a,armeabi-v7a,x86_64").split(",") }

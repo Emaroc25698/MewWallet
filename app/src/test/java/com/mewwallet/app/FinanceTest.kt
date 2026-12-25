@@ -107,6 +107,17 @@ class FinanceTest {
         assertEquals(cats.size, cats.map { it.code }.toSet().size)
     }
 
+    private fun memo(s: String, other: String? = null, rules: List<MerchantRuleEntity> = emptyList(), c: List<CategoryEntity> = cats) = CategoryEngine.suggestWithMemo(TxType.EXPENSE, s, listOf(other), rules, c)?.code
+    @Test fun memoDecidesTheCategory() {
+        for ((m, c) in listOf("ค่าข้าว" to "food", "ค่าน้ำ" to "water", "ค่าน้ำมัน" to "fuel", "ค่าไฟ" to "electric", "ค่าเน็ต" to "internet", "ค่าห้อง ธ.ค." to "rent", "ค่ากาแฟ" to "cafe", "ค่ารถ" to "transport", "ค่าของขวัญ" to "gift", "ค่าอาหารแมว" to "pets",
+            "ค่า ข้าว" to "food", "ค่าขาว" to "food", "ค่าเสื้อขาว" to "clothes", "ค่าโทรศัพท์" to "phone", "ความงาม" to "beauty", "ค่าทำเล็บ" to "beauty", "ค่าหมอ" to "health")) assertEquals(m, c, memo(m))
+        assertEquals("memo beats the shop name", "gift", memo("ของขวัญ", "Starbucks")); assertEquals("cafe", memo("asdf", "Starbucks")); assertEquals(CategoryCatalog.UNCATEGORISED_EXPENSE, memo("ค่าอะไรสักอย่าง"))
+        val own = cats + CategoryEntity(id = 900, name = "ค่าหวย", nameEn = "x", type = TxType.EXPENSE, icon = "star", color = 0)
+        assertEquals(900L, CategoryEngine.suggestWithMemo(TxType.EXPENSE, "ค่าหวย", emptyList(), emptyList(), own)?.id)
+        val health = cats.first { it.code == "health" }.id; assertEquals("health", memo("ค่าข้าว", rules = listOf(MerchantRuleEntity(1, "ค่าข้าว", TxType.EXPENSE, health, 0))))
+        assertEquals("salary", CategoryEngine.suggestWithMemo(TxType.INCOME, "เงินเดือน", emptyList(), emptyList(), cats)?.code)
+    }
+
     @Test fun budgets() {
         val m = YearMonth.of(2026, 12); val l = listOf(tx(1, TxType.EXPENSE, 80, cat = 7), tx(2, TxType.EXPENSE, 20, cat = 8), tx(3, TxType.EXPENSE, 999, cat = 7, at = LocalDate.of(2026, 11, 30).atTime(23, 59).toMillis()), tx(4, TxType.TRANSFER, 50, 1, 2))
         val s = Budgets.states(listOf(BudgetEntity(1, 7, 100_00), BudgetEntity(2, null, 200_00, "30, 60,abc")), l, m)

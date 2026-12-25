@@ -156,6 +156,18 @@ class ParserTest {
         assertEquals(200000L, d.amountSatang); assertEquals("202612240aBcDeFgHiJkLmN", d.referenceId); assertEquals("x-5678", d.receiverAccount); assertTrue(d.senderAccount!!.endsWith("123-4")); assertEquals(Bank.SCB, d.issuer)
     }
 
+    private fun memo(s: String) = SlipTextParser.parse(s, null, today)
+    @Test fun readsMemo() {
+        val a = memo("โอนเงินสำเร็จ\nจำนวนเงิน 80.00 บาท\nบันทึกช่วยจำ: ค่าข้าว"); assertEquals("ค่าข้าว", a.memo); assertEquals(8000L, a.amountSatang)
+        val b = memo("จำนวนเงิน 80.00\nบันทึกช่วยจำ\nค่าห้อง 3,500.00 กรุงไทย 1/11/2569\nค่าธรรมเนียม 0.00"); assertEquals("ค่าห้อง 3,500.00 กรุงไทย 1/11/2569", b.memo); assertEquals(8000L, b.amountSatang); assertNull(b.issuer); assertNull(b.date); assertEquals(0L, b.feeSatang)
+        assertNull(memo("บันทึกช่วยจำ:\nจำนวนเงิน 80.00").memo); assertEquals(8000L, memo("บันทึกช่วยจำ:\nจำนวนเงิน 80.00").amountSatang)
+        // As Tesseract really returned "ค่าน้ำมัน" twice.
+        for (x in listOf("ค่านำเมัน", "ค่าน\u0E49\u0E49\u0E32เมัน", "ค่าน\u0E4D\u0E49\u0E32มัน")) assertEquals("ค่าน้ำมัน", memo("บันทึกช่วยจำ: $x").memo)
+        for (x in listOf("ค่านำ", "ค่าน้า")) assertEquals("ค่าน้ำ", memo("บันทึกช่วยจำ: $x").memo)
+        assertEquals("ค่านายหน้า", memo("บันทึกช่วยจำ: ค่านายหน้า").memo)
+        assertNull(memo("บันทึกสลิปแล้ว\nจำนวนเงิน 80.00").memo); assertEquals("dinner", memo("Memo : dinner\nAmount 5.00").memo)
+    }
+
     @Test fun secondLookOnlyFillsBlanks() {
         val a = SlipData(amountSatang = 100, confidence = 40); val b = SlipData(amountSatang = 999, date = today, issuer = Bank.SCB, confidence = 30)
         val r = SlipTextParser.fillBlanks(a, b); assertEquals(100L, r.amountSatang); assertEquals(today, r.date); assertEquals(Bank.SCB, r.issuer); assertEquals(Bank.SCB, r.fromBank)

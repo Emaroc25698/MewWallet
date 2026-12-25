@@ -68,8 +68,8 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         val now = System.currentTimeMillis()
         // A missing date is shown as "today" in the form, with a visible note asking Mew to check it.
         val time = d.date?.atTime(d.time ?: LocalTime.NOON)?.toMillis() ?: now
-        val category = dir.type?.let { g.repository.suggestCategory(it, d.receiverName, d.senderName) }
-        val draft = TransactionEntity(type = dir.type, amountSatang = d.amountSatang ?: 0, accountId = dir.accountId ?: likely?.id, destinationAccountId = dir.destinationId, categoryId = category?.id, senderName = d.senderName, receiverName = d.receiverName,
+        val category = dir.type?.let { g.repository.suggestByMemo(it, d.memo, d.receiverName, d.senderName) }
+        val draft = TransactionEntity(type = dir.type, amountSatang = d.amountSatang ?: 0, accountId = dir.accountId ?: likely?.id, destinationAccountId = dir.destinationId, categoryId = category?.id, senderName = d.senderName, receiverName = d.receiverName, description = d.memo,
             transactionTime = time, referenceId = d.referenceId, source = TxSource.SLIP, confidenceScore = d.confidence, bank = d.fromBank?.name)
         return ScanState.Review(scan, TxForm(draft, d.feeSatang ?: 0), g.repository.findDuplicate(draft, scan.hash), number, total)
     }

@@ -134,7 +134,7 @@ fun SuggestCategory(form: TxForm, vm: MainViewModel) = LaunchedEffect(form.type,
     val type = form.type ?: return@LaunchedEffect
     if (form.categoryTouched || type == TxType.TRANSFER) return@LaunchedEffect
     kotlinx.coroutines.delay(250)
-    form.category = vm.repo.suggestCategory(type, form.merchant, form.note, if (type == TxType.EXPENSE) form.base.receiverName else form.base.senderName)?.id
+    form.category = vm.repo.suggestByMemo(type, form.note, form.merchant, if (type == TxType.EXPENSE) form.base.receiverName else form.base.senderName)?.id
 }
 
 @Composable

@@ -24,6 +24,8 @@ data class SlipData(
     val issuer: Bank? = null,
     /** True when the printed date was unreadable and the day came from the reference number. */
     val dateFromReference: Boolean = false,
+    /** What the sender typed in "บันทึกช่วยจำ". */
+    val memo: String? = null,
     val qr: SlipQr? = null,
     val confidence: Int = 0,
 )
@@ -77,7 +79,7 @@ object SlipTextParser {
     private val ref = Regex("(?:(?:รหัส|เลขที่|หมายเลข|เลข)\\s*อ.{0,3}างอิง|เลขที่รายการ|เลขที่ธุรกรรม|\\bref(?:erence)?\\.?(?:\\s*(?:no|id|code))?|transaction\\s*(?:id|no))\\.?\\s*[:：]?\\s*([A-Za-z0-9]{8,40})", RegexOption.IGNORE_CASE)
 
     /** Tesseract tends to put spaces between Thai letters; close them up but keep spaces next to Latin and digits. */
-    fun normalise(ocr: String): List<String> = thaiDigitsToArabic(ocr).replace("\u0E4D\u0E32", "\u0E33").lines().map(::repairMask)
+    fun normalise(ocr: String): List<String> = thaiDigitsToArabic(ocr).replace(Regex("\u0E4D([\u0E48-\u0E4B]?)\u0E32"), "$1\u0E33").replace(Regex("([\u0E48-\u0E4B])\u0E4D\u0E32"), "$1\u0E33").lines().map(::repairMask)
         .map { line ->
             val single = Regex("(?<=[ก-๙]) (?=[ก-๙])")
             // Only collapse when most Thai "words" are single letters; otherwise spaces separate first and last names.
@@ -86,6 +88,26 @@ object SlipTextParser {
             (if (broken) line.replace(single, "") else line).replace(Regex("\\s+"), " ").trim()
         }.filter { it.isNotEmpty() }
 
+    // OCR may drop or swap a mark or two in the label, so the vowels and tone marks are optional.
+    private val memoLabel = Regex("^\\W*(?:บ[ัี้้]?น?ท[ึีิ]?ก\\s*ช[่้]?ว?ย\\s*จ[ำาํ]*|บันทึก(?=\\s*[:：]|\\s*$)|หมายเหตุ|โน[้่]?ต|memo|note)\\s*[:：.]?\\s*(.*)$", RegexOption.IGNORE_CASE)
+    private val otherLabel = Regex("^\\W*(?:จำนวน|ยอด|ค่าธรรมเนียม|จาก\\b|ไปยัง|ผู้รับ|ผู้โอน|วันที่|เลขที่|เลขอ้างอิง|รหัส|หมายเลข|สแกน|ตรวจสอบ|amount|fee|from|to\\b|date|ref|transaction|scan)", RegexOption.IGNORE_CASE)
+
+    /** Misreadings Tesseract really makes with "น้ำ": lost or doubled marks, and a stray "เ" inside "น้ำมัน". */
+    private fun repairMemo(s: String): String = s.replace(Regex("([\u0E48-\u0E4B])\\1+\u0E32"), "$1\u0E33").replace(Regex("([\u0E48-\u0E4B])\\1+"), "$1").replace(Regex("น[้่]?ำเ?มัน"), "น้ำมัน").replace(Regex("ค่าน[้่]?[ำา](?![ก-๙])"), "ค่าน้ำ")
+
+    /** Pulls the memo out first, so a note such as "ค่าห้อง 3,500.00" is never read as the amount, a date or a bank. */
+    private fun takeMemo(lines: List<String>): Pair<String?, List<String>> {
+        lines.forEachIndexed { i, line ->
+            val rest = memoLabel.find(line)?.groupValues?.get(1)?.trim() ?: return@forEachIndexed
+            val below = lines.getOrNull(i + 1)?.takeIf { !otherLabel.containsMatchIn(it) }
+            val own = rest.any { it.isLetterOrDigit() }
+            val value = (if (own) rest else below)?.trim(' ', ':', '-', '.', '"', '“', '”', '|')?.take(100)
+            if (value != null && value.count { it.isLetterOrDigit() } >= 2) return repairMemo(value) to lines.filterIndexed { n, _ -> n != i && (own || n != i + 1) }
+            return null to lines.filterIndexed { n, _ -> n != i }
+        }
+        return null to lines
+    }
+
     /** Small "xxx-x-x1234-x" often comes back as "%%<-%-%1234-%". Only words shaped like a masked account are touched. */
     private fun repairMask(line: String): String = Regex("\\S*[%<>«*xX]\\S*").replace(line) { m ->
         val w = m.value
@@ -93,7 +115,7 @@ object SlipTextParser {
     }
 
     fun parse(ocr: String, qr: SlipQr? = null, today: LocalDate): SlipData {
-        val lines = normalise(ocr)
+        val (memo, lines) = takeMemo(normalise(ocr))
         val text = lines.joinToString("\n")
 
         data class Amount(val value: Long, val line: Int, val label: String)
@@ -158,7 +180,7 @@ object SlipTextParser {
             senderName = people.getOrNull(0).takeIf { people.size >= 2 }, receiverName = people.getOrNull(1),
             fromBank = from, toBank = to,
             senderAccount = senderAccount, receiverAccount = receiverAccount,
-            referenceId = reference, issuer = issuer ?: from, dateFromReference = printedDate == null && date != null, feeSatang = fee?.value, qr = qr, confidence = score,
+            referenceId = reference, issuer = issuer ?: from, memo = memo, dateFromReference = printedDate == null && date != null, feeSatang = fee?.value, qr = qr, confidence = score,
         )
     }
 
@@ -170,6 +192,7 @@ object SlipTextParser {
             date = if (takeDate) second.date else first.date,
             dateFromReference = if (takeDate) second.dateFromReference else first.dateFromReference,
             time = first.time ?: second.time, referenceId = first.referenceId ?: second.referenceId,
+            memo = first.memo ?: second.memo,
             issuer = first.issuer ?: second.issuer, fromBank = first.fromBank ?: second.issuer,
         )
         fun gain(had: Any?, has: Any?, points: Int) = if (had == null && has != null) points else 0

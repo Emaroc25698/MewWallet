@@ -36,6 +36,7 @@ interface BookDao {
     @Delete suspend fun deleteAccount(a: AccountEntity)
     @Query("SELECT * FROM categories ORDER BY sortOrder, id") fun observeCategories(): Flow<List<CategoryEntity>>
     @Query("SELECT * FROM categories") suspend fun categories(): List<CategoryEntity>
+    @Insert suspend fun insertCategory(c: CategoryEntity): Long
     @Upsert suspend fun upsertCategory(c: CategoryEntity)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun seedCategories(c: List<CategoryEntity>)
     @Delete suspend fun deleteCategory(c: CategoryEntity)

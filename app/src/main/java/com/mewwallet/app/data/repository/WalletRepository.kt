@@ -90,11 +90,20 @@ class WalletRepository(private val db: MewDatabase, scope: CoroutineScope, priva
             val isUncategorised = book.categories().firstOrNull { it.id == cat }?.code in setOf(CategoryCatalog.UNCATEGORISED_EXPENSE, CategoryCatalog.UNCATEGORISED_INCOME)
             if (learn && name != null && name.length >= 2 && cat != null && clean.type != null && !isUncategorised)
                 book.saveRule(MerchantRuleEntity(pattern = name, type = clean.type, categoryId = cat, updatedAt = at))
+            // A short note is a label Mew will use again, so her choice for it is remembered as well.
+            val memo = clean.description?.let(CategoryEngine::normalise)
+            if (learn && memo != null && memo.length in 2..40 && cat != null && clean.type != null && !isUncategorised)
+                book.saveRule(MerchantRuleEntity(pattern = memo, type = clean.type, categoryId = cat, updatedAt = at))
             id
         }
     }
 
     suspend fun suggestCategory(type: TxType, vararg texts: String?): CategoryEntity? = CategoryEngine.suggest(type, texts.toList(), book.rules(), book.categories())
+
+    suspend fun suggestByMemo(type: TxType, memo: String?, vararg others: String?): CategoryEntity? = CategoryEngine.suggestWithMemo(type, memo, others.toList(), book.rules(), book.categories())
+
+    suspend fun createCategory(name: String, type: TxType): Long =
+        book.insertCategory(CategoryEntity(name = name.trim().take(30), nameEn = name.trim().take(30), type = type, icon = "star", color = 0xFFE9A0B9.toInt(), sortOrder = 500))
 
     suspend fun findDuplicate(t: TransactionEntity, identifier: String?): DuplicateResult {
         val near = (txs.sameAmount(t.amountSatang, t.transactionTime - DuplicateDetector.SEARCH_WINDOW, t.transactionTime + DuplicateDetector.SEARCH_WINDOW) + listOfNotNull(identifier?.let { txs.byIdentifier(it) })).distinctBy { it.id }

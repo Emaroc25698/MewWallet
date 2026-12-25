@@ -43,6 +43,11 @@ enum class Bank(val code: String?, val thai: String, val english: String, val al
     companion object {
         fun fromCode(code: String?): Bank? = if (code == null) null else entries.firstOrNull { it.code == code }
 
+        private val appNames = mapOf("เป๋าตัง" to KTB, "paotang" to KTB, "a-mobile" to BAAC, "tmrw" to UOB, "kma" to BAY, "shopeepay" to OTHER, "line bk" to OTHER, "dime!" to OTHER)
+
+        /** Bank or wallet behind an app's name on the home screen, or null for every other app. */
+        fun fromAppName(label: String): Bank? = findIn(label) ?: label.lowercase().let { l -> appNames.entries.firstOrNull { (k, _) -> containsAlias(l, k) }?.value }
+
         /** Longest alias wins, so "กรุงไทย" is never mistaken for "กรุงเทพ" and so on. */
         fun findIn(text: String): Bank? {
             val lower = text.lowercase()

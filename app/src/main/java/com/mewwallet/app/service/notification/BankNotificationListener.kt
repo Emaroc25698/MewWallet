@@ -86,7 +86,7 @@ object NotificationAccess {
         @Suppress("DEPRECATION")
         return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }.distinctBy { it.first }.filter { it.first != c.packageName }
-            .map { (p, l) -> InstalledApp(p, l, Bank.findIn(l)) }
+            .map { (p, l) -> InstalledApp(p, l, Bank.fromAppName(l)) }
             .sortedWith(compareBy({ it.suggested == null }, { it.label.lowercase() }))
     }
 }
